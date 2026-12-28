@@ -1,0 +1,92 @@
+.access,
+.login {
+  display: grid;
+  gap: 20px;
+  max-width: 440px;
+  width: 92%;
+  margin: 48px auto;
+}
+.access .brand {
+  justify-self: center;
+}
+.login,
+.lead,
+.editor {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 28px;
+  box-shadow: 0 10px 40px #123b3208;
+}
+.access .login {
+  margin: 8px 0;
+  width: 100%;
+}
+.admin {
+  max-width: 960px;
+  padding: 28px 0 90px;
+}
+.tabs {
+  margin: 30px 0;
+  border-bottom: 1px solid var(--line);
+  gap: 28px;
+}
+.tabs button {
+  padding: 14px 0;
+}
+.chosen {
+  border-bottom: 2px solid var(--green);
+  font-weight: bold;
+}
+.admin h2 {
+  margin: 20px 0;
+}
+.lead {
+  margin-bottom: 14px;
+  overflow-wrap: anywhere;
+}
+.lead select {
+  max-width: 150px;
+}
+.admin .line {
+  gap: 18px;
+}
+.upload {
+  margin: 14px 0;
+  padding: 18px;
+  border: 1px dashed var(--green);
+  border-radius: 10px;
+  background: var(--soft);
+}
+.upload input {
+  border: none;
+  background: none;
+}
+.editor .buttons {
+  text-transform: capitalize;
+  gap: 24px;
+}
+@media (max-width: 600px) {
+  .admin .line {
+    gap: 7px;
+    font-size: 12px;
+  }
+  .admin .btn {
+    padding: 0 10px;
+    min-height: 40px;
+  }
+  .editor {
+    grid-template-columns: 1fr;
+  }
+  .lead,
+  .editor,
+  .login {
+    padding: 16px;
+  }
+  .tabs {
+    gap: 20px;
+  }
+  .editor .buttons {
+    gap: 10px;
+  }
+}

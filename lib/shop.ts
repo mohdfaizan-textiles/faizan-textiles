@@ -1,0 +1,89 @@
+export const phone = "917985563189";
+export const wa = "https://wa.me/" + phone;
+export const categories = ["Gamcha", "Towels", "Lungi", "Sayn Stole"];
+export const hindi = ["गमछा", "तौलिया", "लुंगी", "स्टोल"];
+export const slugify = (s: string) =>
+  s
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+export const states = [
+  "New",
+  "Contacted",
+  "Quoted",
+  "Negotiating",
+  "Confirmed",
+  "Completed",
+  "Closed",
+] as const;
+export type Product = {
+  id: string;
+  slug: string;
+  code: string;
+  name: string;
+  category: string;
+  images: string[];
+  material: string;
+  colours: string;
+  size: string;
+  description: string;
+  moq: number;
+  pack: string;
+  price: string;
+  published: boolean;
+  featured: boolean;
+  available: boolean;
+};
+export type Details = {
+  name: string;
+  business: string;
+  phone: string;
+  city: string;
+  state: string;
+  note: string;
+  items: { code: string; name: string; qty: number }[];
+};
+export type Lead = {
+  id: string;
+  created: number;
+  status: string;
+  details: Details;
+};
+export async function api(action: string, data: unknown = {}) {
+  const file = data instanceof Blob;
+  const r = await fetch("/api/" + action, {
+    method: "POST",
+    headers: {
+      "X-Shop": "ft",
+      "Content-Type": file ? data.type : "application/json",
+    },
+    body: file ? data : JSON.stringify(data),
+  });
+  const result = await r.json().catch(() => ({ error: "Service unavailable" }));
+  if (!r.ok) throw Error(result.error || "Please try again");
+  return result;
+}
+export async function derive(password: string, salt: string) {
+  const bytes = new TextEncoder();
+  const key = await crypto.subtle.importKey(
+    "raw",
+    bytes.encode(password),
+    "PBKDF2",
+    false,
+    ["deriveBits"],
+  );
+  const hash = await crypto.subtle.deriveBits(
+    {
+      name: "PBKDF2",
+      salt: bytes.encode(salt),
+      iterations: 600000,
+      hash: "SHA-256",
+    },
+    key,
+    256,
+  );
+  return Array.from(new Uint8Array(hash), (n) =>
+    n.toString(16).padStart(2, "0"),
+  ).join("");
+}

@@ -1,0 +1,7 @@
+CREATE TABLE admin(id INTEGER PRIMARY KEY CHECK(id=1), verifier TEXT NOT NULL, salt TEXT NOT NULL);
+CREATE TABLE sessions(token TEXT PRIMARY KEY, expires INTEGER NOT NULL);
+CREATE TABLE limits(key TEXT PRIMARY KEY, hits INTEGER NOT NULL, expires INTEGER NOT NULL);
+CREATE TABLE products(id TEXT PRIMARY KEY, code TEXT NOT NULL UNIQUE COLLATE NOCASE, slug TEXT NOT NULL UNIQUE, published INTEGER NOT NULL, data TEXT NOT NULL CHECK(json_valid(data)), updated INTEGER NOT NULL);
+CREATE INDEX catalogue ON products(published,updated DESC);
+CREATE TABLE enquiries(id TEXT PRIMARY KEY, created INTEGER NOT NULL, status TEXT NOT NULL DEFAULT 'New', details TEXT NOT NULL CHECK(json_valid(details)));
+CREATE INDEX recent ON enquiries(created DESC);
