@@ -1,0 +1,38 @@
+{
+  "name": "faizan-textile",
+  "version": "1.0.0",
+  "description": "",
+  "scripts": {
+    "setup": "node scripts/local.mjs && wrangler d1 migrations apply DB --local && wrangler d1 execute DB --local --file=scripts/demo.sql",
+    "dev": "next dev --webpack",
+    "build": "next build --webpack",
+    "check": "tsc --noEmit",
+    "bundle": "opennextjs-cloudflare build",
+    "preview": "wrangler dev --port 3000",
+    "deploy": "node scripts/check-live.mjs && wrangler deploy",
+    "test": "playwright test",
+    "first:keys": "node scripts/first-launch.mjs",
+    "first:deploy": "node scripts/check-live.mjs && wrangler deploy --secrets-file .env.first-launch.json"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "UNLICENSED",
+  "dependencies": {
+    "@cloudflare/workers-types": "^5.20261223.1",
+    "@fontsource-variable/dm-sans": "^6.0.0",
+    "@fontsource-variable/source-serif-4": "^6.0.1",
+    "@opennextjs/cloudflare": "^1.21.2",
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^24.19.5",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "lucide-react": "^1.96.0",
+    "next": "^16.5.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "typescript": "^5.9.3",
+    "wrangler": "^4.177.0",
+    "zod": "^4.6.7"
+  },
+  "private": true
+}
