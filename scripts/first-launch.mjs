@@ -1,4 +1,3 @@
-import "./check-live.mjs";
 import { randomBytes } from "node:crypto";
 import { writeFileSync } from "node:fs";
 const secret = () => randomBytes(32).toString("hex");

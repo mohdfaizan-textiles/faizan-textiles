@@ -9,10 +9,14 @@
     "check": "tsc --noEmit",
     "bundle": "opennextjs-cloudflare build",
     "preview": "wrangler dev --port 3000",
-    "deploy": "node scripts/check-live.mjs && wrangler deploy",
-    "test": "playwright test",
+    "deploy": "npm run cf:config && npm run cf:migrate && opennextjs-cloudflare deploy --config wrangler.live.json",
+    "test": "node --test scripts/config.test.mjs && playwright test",
     "first:keys": "node scripts/first-launch.mjs",
-    "first:deploy": "node scripts/check-live.mjs && wrangler deploy --secrets-file .env.first-launch.json"
+    "first:deploy": "npm run cf:config && npm run cf:migrate && opennextjs-cloudflare deploy --config wrangler.live.json --secrets-file .env.first-launch.json",
+    "cf:config": "node scripts/check-live.mjs",
+    "cf:migrate": "wrangler d1 migrations apply DB --remote --config wrangler.live.json",
+    "cf:check": "npm run cf:config && opennextjs-cloudflare deploy --config wrangler.live.json --dry-run",
+    "cf:build": "npm run bundle && npm run cf:check"
   },
   "keywords": [],
   "author": "",
