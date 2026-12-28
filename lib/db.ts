@@ -1,10 +1,11 @@
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 import type { D1Database, R2Bucket } from "@cloudflare/workers-types";
+import type { StorageSettings } from "./photos";
 import type { Product } from "./shop";
 declare global {
-  interface CloudflareEnv {
+  interface CloudflareEnv extends StorageSettings {
     DB: D1Database;
-    PHOTOS: R2Bucket;
+    PHOTOS?: R2Bucket;
     PEPPER?: string;
     SETUP_KEY?: string;
     SITE_URL: string;

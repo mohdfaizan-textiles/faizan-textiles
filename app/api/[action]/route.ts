@@ -1,3 +1,4 @@
+import { photoRequest } from "@/lib/photos";
 import { NextRequest, NextResponse } from "next/server";
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { env, products } from "@/lib/db";
@@ -234,9 +235,13 @@ export async function POST(
       )
         return fail("Upload a valid WebP image under 3 MB.");
       const key = crypto.randomUUID() + ".webp";
-      await PHOTOS.put(key, bytes, {
-        httpMetadata: { contentType: "image/webp" },
-      });
+      if (local && PHOTOS) {
+        await PHOTOS.put(key, bytes, { httpMetadata: { contentType: "image/webp" } });
+      } else {
+        const uploaded = await photoRequest(env(), key, bytes).catch(() => null);
+        if (!uploaded?.ok)
+          return fail("Photo upload failed. Check Neon bucket and Worker secrets.", 502);
+      }
       return reply({ url: "/media/" + key });
     }
     if (action === "save") {

@@ -34,6 +34,7 @@ test("production configuration is isolated, normalized and fails closed", (t) =>
   assert.equal(run(undefined, undefined).status, 0);
   const live = JSON.parse(readFileSync(file, "utf8"));
   assert.equal(live.vars.SITE_URL, "https://faizan-textiles.mohdfaizan45478.workers.dev");
+  assert.equal(live.r2_buckets, undefined);
   assert.equal(live.name, "faizan-textiles");
   assert.equal(live.services[0].service, live.name);
   const id = "12345678-1234-1234-1234-123456789abc";

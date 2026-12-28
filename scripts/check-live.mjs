@@ -23,6 +23,8 @@ if (
     "Set SITE_URL to the production HTTPS origin without a path in Build variables.",
   );
 }
+// PHOTOS is an offline emulator only. Production uses Neon via Worker secrets.
+delete config.r2_buckets;
 db.database_id = id;
 config.vars.SITE_URL = new URL(site).origin;
 config.d1_databases[0].migrations_dir = "migrations";
