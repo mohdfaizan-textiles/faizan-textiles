@@ -44,7 +44,7 @@ Connect the production repository to Workers Builds. Choose Workers, use the rep
 
 | Dashboard field | Value |
 | --- | --- |
-| Worker name | `faizan-textile` |
+| Worker name | `faizan-textiles` |
 | Build command | `npm run cf:build` |
 | Deploy command | `npm run deploy` |
 | Production branch | `main` |
@@ -53,12 +53,12 @@ Connect the production repository to Workers Builds. Choose Workers, use the rep
 ### Provision once
 
 1. In the intended Cloudflare account, create or reuse D1 database `faizan-textile` and private R2 bucket `faizan-textile-photos`. Check the R2 billing terms. The Worker uses bindings DB and PHOTOS. The upload route serves files publicly by URL, so use only public product images.
-2. Set these **build variables** in Workers Builds. These are non-secret values. They must be available to both build and deployment commands.
+2. These build variables are optional overrides. Leave them unset to use the configured D1 database and production URL. These are non-secret values. They must be available to both build and deployment commands.
 
 | Name | Value |
 | --- | --- |
 | D1_DATABASE_ID | UUID copied from the D1 database overview |
-| SITE_URL | Exact HTTPS origin, e.g. `https://faizan-textile.your-subdomain.workers.dev` |
+| SITE_URL | Exact HTTPS origin, e.g. `https://faizan-textiles.mohdfaizan45478.workers.dev` |
 | NODE_VERSION | `24` if overriding the repository version |
 
 3. Ensure the deployment identity can deploy the Worker and apply migrations to D1. The deploy script applies pending SQL migrations before publishing. If the migration fails, publishing stops. Review all migrations before merging and use backward-compatible migrations, since a successful migration is retained even if publication fails. Never run scripts/demo.sql remotely.
@@ -69,7 +69,7 @@ The build runs the OpenNext adapter, which calls the Next.js build script, and c
 
 ### Optional local CLI release
 
-Authenticate with `npx wrangler login` and confirm the intended account with `npx wrangler whoami`. Set the same two build variables in your shell. Run `npm run cf:build`. For first-time CLI provisioning of the runtime secrets only, run `npm run first:keys` once, store the values from .env.first-launch.json privately and run `npm run first:deploy`. For subsequent releases run `npm run cf:build` followed by `npm run deploy`. Never upload your local .dev.vars. Local tests and a deployment dry run cannot verify account permissions, CPU limits or live bindings.
+Authenticate with `npx wrangler login` and confirm the intended account with `npx wrangler whoami`. Only set build variables to override the defaults. Run `npm run cf:build`. For first-time CLI provisioning of the runtime secrets only, run `npm run first:keys` once, store the values from .env.first-launch.json privately and run `npm run first:deploy`. For subsequent releases run `npm run cf:build` followed by `npm run deploy`. Never upload your local .dev.vars. Local tests and a deployment dry run cannot verify account permissions, CPU limits or live bindings.
 
 ## Owner workflow
 
