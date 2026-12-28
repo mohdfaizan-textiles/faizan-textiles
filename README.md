@@ -38,41 +38,38 @@ npx wrangler deploy --dry-run
 
 The tests start a temporary Wrangler server on port 3199 with a unique .wrangler/tests subdirectory. They use synthetic customer records, exercise the actual D1 and R2 emulators and inspect the WhatsApp link without contacting a buyer. No live database is touched.
 
-## First Cloudflare release
+## Cloudflare Workers Builds with OpenNext
 
-1. Sign into the intended account, choose a workers.dev subdomain in Workers & Pages, and enable R2 if needed. Check the billing terms before enabling R2. The commands below create resources in your account. If you already created them, reuse their names and ID.
-2. Authenticate in your own browser and check the selected account.
+Connect the production repository to Workers Builds. Choose Workers, use the repository root and deploy only the reviewed main branch. Leave non-production branch deployments disabled so previews cannot write to production D1. Use Node 24 and the committed npm lockfile.
 
-```sh
-npx wrangler login
-npx wrangler whoami
-npx wrangler d1 create faizan-textile
-npx wrangler r2 bucket create faizan-textile-photos
-```
+| Dashboard field | Value |
+| --- | --- |
+| Worker name | `faizan-textile` |
+| Build command | `npm run cf:build` |
+| Deploy command | `npm run deploy` |
+| Production branch | `main` |
+| Root | `/` |
 
-3. In wrangler.json, replace the all-zero database_id with the returned D1 UUID. Keep exactly one DB binding and one PHOTOS binding. Set vars.SITE_URL to the canonical HTTPS origin, for example https://faizan-textile.YOUR-SUBDOMAIN.workers.dev without a trailing slash. When changing to a custom domain, update this origin, redeploy and redirect alternate hosts to the canonical host. The server validates the exact origin on writes. Keep the photo bucket private. The /media route serves uploaded images publicly to anyone with the URL, so upload only public product photos.
-4. Apply only the schema to remote D1. Never import scripts/demo.sql or .dev.vars into production. The production catalogue starts empty. Generate separate live secrets and back them up in a password manager.
+### Provision once
 
-```sh
-npx wrangler d1 migrations apply DB --remote
-npm run first:keys
-npm run bundle
-npx wrangler deploy --dry-run
-```
+1. In the intended Cloudflare account, create or reuse D1 database `faizan-textile` and private R2 bucket `faizan-textile-photos`. Check the R2 billing terms. The Worker uses bindings DB and PHOTOS. The upload route serves files publicly by URL, so use only public product images.
+2. Set these **build variables** in Workers Builds. These are non-secret values. They must be available to both build and deployment commands.
 
-5. When ready to publish, run the following command once. It uploads the Worker with the secrets generated in .env.first-launch.json. Protect that file. The key generation command refuses to overwrite it.
+| Name | Value |
+| --- | --- |
+| D1_DATABASE_ID | UUID copied from the D1 database overview |
+| SITE_URL | Exact HTTPS origin, e.g. `https://faizan-textile.your-subdomain.workers.dev` |
+| NODE_VERSION | `24` if overriding the repository version |
 
-```sh
-npm run first:deploy
-```
+3. Ensure the deployment identity can deploy the Worker and apply migrations to D1. The deploy script applies pending SQL migrations before publishing. If the migration fails, publishing stops. Review all migrations before merging and use backward-compatible migrations, since a successful migration is retained even if publication fails. Never run scripts/demo.sql remotely.
+4. Set **runtime secrets** PEPPER and SETUP_KEY in the Worker settings. Use separate random 64-character hex strings from a password manager. Keep them out of Git and build variables. If creating the Worker via the first deployment, add these immediately afterwards. Admin access stays disabled until configured.
+5. Open /admin on the configured HTTPS origin and activate the account as described above using the live key. Verify the new login and remove SETUP_KEY from the Worker secrets. Keep PEPPER stable and backed up. Changing it invalidates stored credentials. Test an upload, an enquiry and a status change before sharing the URL.
 
-6. Check the HTTPS address matches SITE_URL. Visit /admin, enter admin, the live SETUP_KEY from .env.first-launch.json and admin123, and set a strong new password. Test signing out and back in. After activation, remove the unused SETUP_KEY from Cloudflare with the command below. Keep PEPPER stable. Changing it invalidates the stored login verifier. Back up the secrets securely and remove the unneeded local live key file.
+The build runs the OpenNext adapter, which calls the Next.js build script, and checks the Worker bundle with a dry run. The deploy command expects that bundle in the same workspace. The live configuration is generated from wrangler.json into ignored wrangler.live.json. Only the two named configuration values are copied. No source edit is required. The project keeps the local config separate. Update SITE_URL and redeploy when changing domains. Redirect alternate hosts to the canonical origin because writes check the Origin header.
 
-```sh
-npx wrangler secret delete SETUP_KEY
-```
+### Optional local CLI release
 
-7. For later releases, apply any new schema migrations, run npm run bundle and then npm run deploy. Avoid re-running first:deploy. Review the Worker logs and CPU usage for the selected plan. Local preview and dry-run do not guarantee the free CPU allowance under real traffic.
+Authenticate with `npx wrangler login` and confirm the intended account with `npx wrangler whoami`. Set the same two build variables in your shell. Run `npm run cf:build`. For first-time CLI provisioning of the runtime secrets only, run `npm run first:keys` once, store the values from .env.first-launch.json privately and run `npm run first:deploy`. For subsequent releases run `npm run cf:build` followed by `npm run deploy`. Never upload your local .dev.vars. Local tests and a deployment dry run cannot verify account permissions, CPU limits or live bindings.
 
 ## Owner workflow
 
