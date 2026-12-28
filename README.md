@@ -1,6 +1,6 @@
 # Faizan Textile
 
-Next.js App Router, TypeScript, Cloudflare Workers with OpenNext, D1 and R2. The app uses parameterized D1 SQL directly and regular CSS. No external database is required.
+Next.js App Router, TypeScript, Cloudflare Workers with OpenNext, D1 and Neon Object Storage. The app uses parameterized D1 SQL directly and regular CSS. No external database is required.
 
 ## Local setup
 
@@ -52,7 +52,7 @@ Connect the production repository to Workers Builds. Choose Workers, use the rep
 
 ### Provision once
 
-1. In the intended Cloudflare account, create or reuse D1 database `faizan-textile` and private R2 bucket `faizan-textile-photos`. Check the R2 billing terms. The Worker uses bindings DB and PHOTOS. The upload route serves files publicly by URL, so use only public product images.
+1. In the intended Cloudflare account, create or reuse D1 database `faizan-textile` with binding DB. Create a private Neon Object Storage bucket named `faizan-textile-photos` on the branch matching your endpoint. Production config removes the local PHOTOS emulator. No Cloudflare R2 subscription is needed. Set AWS_SECRET_ACCESS_KEY as a Worker runtime secret. The Neon branch endpoint, access key ID, us-east-2 region and faizan-textile-photos bucket default to the settings in lib/photos.ts. Override them with AWS_ENDPOINT_URL_S3, AWS_ACCESS_KEY_ID, AWS_REGION or AWS_S3_BUCKET when needed. Rotate exposed secrets in Neon and update Cloudflare. Never commit secret access keys. The upload route serves files publicly by URL, so use only public product images.
 2. These build variables are optional overrides. Leave them unset to use the configured D1 database and production URL. These are non-secret values. They must be available to both build and deployment commands.
 
 | Name | Value |
@@ -73,11 +73,11 @@ Authenticate with `npx wrangler login` and confirm the intended account with `np
 
 ## Owner workflow
 
-- In Products choose Add product. Upload up to six JPG, PNG or WebP images. The browser compresses them to WebP. The first is the cover. Removing an image from a product does not delete the R2 object. Review unused images periodically.
+- In Products choose Add product. Upload up to six JPG, PNG or WebP images. The browser compresses them to WebP. The first is the cover. Removing an image from a product does not delete the Neon object. Review unused images periodically.
 - Pick or type an English category, enter a unique code and product name, set a minimum quantity, then fill in colours, material, size and packing. Leave the price blank for quote-only selling. The URL is generated from the name and code unless you supply one. Keep URLs stable after publication.
 - Save a draft, then publish it when ready. Unpublish to archive. Featured products appear first on the homepage. The four starter category illustrations and hero are AI-generated examples. Replace files in public with accurate photos where appropriate. Confirm the spelling of Sayn Stole in lib/shop.ts before launch.
 - Buyers can search, browse category pages, print or save a catalogue as PDF, and combine up to 24 designs. Submitting the consent form saves an enquiry. A second button opens WhatsApp for +91 7985563189. The buyer still needs to tap Send. A saved enquiry does not mean a message was sent. Direct WhatsApp links bypass the form.
-- Enquiries shows the latest 500 records. Export CSV for follow-up, update statuses, or delete records no longer needed. Protect exports as personal data. Take separate D1 and R2 backups. No automated backups or order payments are configured.
+- Enquiries shows the latest 500 records. Export CSV for follow-up, update statuses, or delete records no longer needed. Protect exports as personal data. Take separate D1 and Neon object backups. No automated backups or order payments are configured.
 - The storefront offers English and Hindi navigation and purchase prompts. Product content follows the text entered by the owner. Admin and legal copy are in English. Confirm business details, policies, photos, product facts and delivery coverage before promotion. No address, reviews or sales figures have been invented.
 - Submit /sitemap.xml in Search Console after launch. Check /robots.txt, production canonicals and a product page. No Google ranking is guaranteed. No analytics trackers are installed.
 
