@@ -27,4 +27,8 @@ test("Neon path-style signed requests with mocked transport", async (t) => {
   await assert.rejects(photoRequest({...settings,AWS_SECRET_ACCESS_KEY:""}, key));
   await assert.rejects(photoRequest({...settings,AWS_ENDPOINT_URL_S3:"https://example.org"},key));
   assert.equal(requests.length, 2);
+  await photoRequest({AWS_SECRET_ACCESS_KEY: "mock-only"}, key);
+  assert.equal(new URL(requests[2].url).hostname, "br-morning-firefly-bne1xy74.storage.c-10.us-east-2.aws.neon.tech");
+  assert.match(requests[2].headers.get("authorization"), /us-east-2\/s3\/aws4_request/);
+  await assert.rejects(photoRequest({}, key));
 });

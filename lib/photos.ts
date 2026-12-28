@@ -9,8 +9,10 @@ export type StorageSettings = {
 };
 
 export async function photoRequest(settings: StorageSettings, key: string, body?: Uint8Array<ArrayBuffer>) {
-  const endpoint = settings.AWS_ENDPOINT_URL_S3?.trim();
-  const accessKeyId = settings.AWS_ACCESS_KEY_ID?.trim();
+  const endpoint = settings.AWS_ENDPOINT_URL_S3?.trim() ||
+    "https://br-morning-firefly-bne1xy74.storage.c-10.us-east-2.aws.neon.tech";
+  const accessKeyId = settings.AWS_ACCESS_KEY_ID?.trim() ||
+    "nak_live_4211936d438a49788087c2e2fb14f9f8";
   const secretAccessKey = settings.AWS_SECRET_ACCESS_KEY?.trim();
   const region = settings.AWS_REGION?.trim() || "us-east-2";
   const bucket = settings.AWS_S3_BUCKET?.trim() || "faizan-textile-photos";
