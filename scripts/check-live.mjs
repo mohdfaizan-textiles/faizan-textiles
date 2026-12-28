@@ -13,7 +13,7 @@ if (
     "Set D1_DATABASE_ID to the UUID of your Cloudflare D1 database in Build variables.",
   );
 }
-const site = (process.env.SITE_URL ?? config.vars.SITE_URL).trim();
+const site = process.env.SITE_URL?.trim() || "https://faizan-textiles.mohdfaizan45478.workers.dev";
 if (
   !/^https:\/\/[a-z0-9.-]+\/?$/i.test(site) ||
   !URL.canParse(site) ||
