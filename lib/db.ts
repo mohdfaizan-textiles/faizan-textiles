@@ -1,7 +1,7 @@
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 import type { D1Database, R2Bucket } from "@cloudflare/workers-types";
 import type { StorageSettings } from "./photos";
-import type { Product } from "./shop";
+import { categoryName, type Product } from "./shop";
 declare global {
   interface CloudflareEnv extends StorageSettings {
     DB: D1Database;
@@ -20,5 +20,9 @@ export async function products(all = false): Promise<Product[]> {
         "ORDER BY updated DESC",
     )
     .all<{ data: string }>();
-  return rows.results.map((r) => JSON.parse(r.data));
+  return rows.results.map((r) => {
+    const product: Product = JSON.parse(r.data);
+    product.category = categoryName(product.category);
+    return product;
+  });
 }

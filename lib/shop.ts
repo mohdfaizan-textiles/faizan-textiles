@@ -1,13 +1,18 @@
 export const phone = "917985563189";
 export const wa = "https://wa.me/" + phone;
-export const categories = ["Gamcha", "Towels", "Lungi", "Sayn Stole"];
-export const hindi = ["गमछा", "तौलिया", "लुंगी", "स्टोल"];
+export const categories = ["Gamcha", "Towels", "Lungi", "Ryan Stole"];
+export const hindi = ["गमछा", "तौलिया", "लुंगी", "रायन स्टोल"];
 export const slugify = (s: string) =>
   s
     .trim()
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "");
+export function categoryName(value: string) {
+  return ["sayn-stole", "syan-stole", "ryan-stole"].includes(slugify(value))
+    ? "Ryan Stole"
+    : value.trim();
+}
 export const states = [
   "New",
   "Contacted",
@@ -101,7 +106,7 @@ export const collectionNotes: Record<string, [string, string]> = {
     "Browse lungis in classic checks and stripes. Ask about available lengths, colour combinations and pack sizes before ordering.",
     "चेक और धारीदार लुंगी देखें। ऑर्डर से पहले लंबाई, रंगों के मेल और पैकिंग के बारे में पूछें।",
   ],
-  "Sayn Stole": [
+  "Ryan Stole": [
     "Explore printed stoles with detailed borders and tassels. Share the prints, lengths and colour mix you need for wholesale pricing.",
     "बारीक किनारी और झालर वाले प्रिंटेड स्टोल देखें। थोक भाव के लिए अपनी पसंद के प्रिंट, लंबाई और रंग बताएं।",
   ],
