@@ -1,6 +1,6 @@
 # Faizan Textile
 
-Next.js App Router, TypeScript, Cloudflare Workers with OpenNext, D1 and Neon Object Storage. The app uses parameterized D1 SQL directly and regular CSS. No external database is required.
+Next.js App Router, TypeScript, Cloudflare Workers with OpenNext, D1 and S3-compatible object storage. The app uses parameterized D1 SQL directly and regular CSS. No external database is required.
 
 ## Local setup
 
@@ -52,7 +52,7 @@ Connect the production repository to Workers Builds. Choose Workers, use the rep
 
 ### Provision once
 
-1. In the intended Cloudflare account, create or reuse D1 database `faizan-textile` with binding DB. Create a private Neon Object Storage bucket named `faizan-textile-photos` on the branch matching your endpoint. Production config removes the local PHOTOS emulator. No Cloudflare R2 subscription is needed. Set AWS_SECRET_ACCESS_KEY as a Worker runtime secret. The Neon branch endpoint, access key ID, us-east-2 region and faizan-textile-photos bucket default to the settings in lib/photos.ts. Override them with AWS_ENDPOINT_URL_S3, AWS_ACCESS_KEY_ID, AWS_REGION or AWS_S3_BUCKET when needed. Rotate exposed secrets in Neon and update Cloudflare. Never commit secret access keys. The upload route serves files publicly by URL, so use only public product images.
+1. In the intended Cloudflare account, create or reuse the D1 database with binding DB. Prepare a private S3-compatible photo bucket. Production removes the local PHOTOS emulator.
 2. These build variables are optional overrides. Leave them unset to use the configured D1 database and production URL. These are non-secret values. They must be available to both build and deployment commands.
 
 | Name | Value |
@@ -63,7 +63,9 @@ Connect the production repository to Workers Builds. Choose Workers, use the rep
 
 3. Ensure the deployment identity can deploy the Worker and apply migrations to D1. The deploy script applies pending SQL migrations before publishing. If the migration fails, publishing stops. Review all migrations before merging and use backward-compatible migrations, since a successful migration is retained even if publication fails. Never run scripts/demo.sql remotely.
 4. Set **runtime secrets** PEPPER and SETUP_KEY in the Worker settings. Use separate random 64-character hex strings from a password manager. Keep them out of Git and build variables. If creating the Worker via the first deployment, add these immediately afterwards. Admin access stays disabled until configured.
-5. Open /admin on the configured HTTPS origin and activate the account as described above using the live key. Verify the new login and remove SETUP_KEY from the Worker secrets. Keep PEPPER stable and backed up. Changing it invalidates stored credentials. Test an upload, an enquiry and a status change before sharing the URL.
+5. Open /admin on the configured HTTPS origin and activate the account as described above using the live key. Verify the new login and remove SETUP_KEY from the Worker secrets. Keep PEPPER stable and backed up. Changing it invalidates stored credentials. Test an upload, an enquiry and a status change before sharing the URL. In **Storage**, enter the S3 provider’s HTTPS endpoint, bucket, signing region, access key ID and secret access key. Use a bucket-scoped key with ListBucket for the connection check, GetObject for serving photos, and PutObject for uploads. Try an upload and open the resulting photo after saving.
+
+Storage settings are encrypted in D1 using a key derived from the existing PEPPER. Keep PEPPER stable. S3 credentials entered in the admin do not require new Worker secrets. Existing Worker S3 settings still work before admin storage is configured and can serve old photos if the new bucket returns 404. When changing buckets, copy existing objects under the same keys before switching if you are retiring the old connection. Use the provider's path-style S3 endpoint and only upload photos intended for public viewing.
 
 The build runs the OpenNext adapter, which calls the Next.js build script, and checks the Worker bundle with a dry run. The deploy command expects that bundle in the same workspace. The live configuration is generated from wrangler.json into ignored wrangler.live.json. Only the two named configuration values are copied. No source edit is required. The project keeps the local config separate. Update SITE_URL and redeploy when changing domains. Redirect alternate hosts to the canonical origin because writes check the Origin header.
 

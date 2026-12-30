@@ -1,4 +1,6 @@
 import { photoRequest } from "@/lib/photos";
+import { checkPhotoStorage, configuredPhotoRequest, storageEndpoint } from "@/lib/configured-photos";
+import { savedPhotoStorage, savePhotoStorage } from "@/lib/photo-storage";
 import { NextRequest, NextResponse } from "next/server";
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { env, products } from "@/lib/db";
@@ -43,6 +45,13 @@ const enquiry = z.object({
   consent: z.literal(true),
   items: z.array(z.object({ id: name, qty })).max(24),
 });
+const storage = z.object({
+  AWS_ENDPOINT_URL_S3: z.string().trim().min(1).max(500),
+  AWS_ACCESS_KEY_ID: z.string().trim().min(1).max(512),
+  AWS_SECRET_ACCESS_KEY: z.string().trim().min(1).max(512),
+  AWS_REGION: z.string().trim().regex(/^[a-z0-9][a-z0-9-]{1,62}$/i),
+  AWS_S3_BUCKET: z.string().trim().regex(/^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$/).refine((bucket) => !bucket.includes("..")),
+});
 const reply = (data: unknown = {}, status = 200) =>
   NextResponse.json(data, { status, headers: { "Cache-Control": "no-store" } });
 const fail = (error: string, status = 400) => reply({ error }, status);
@@ -56,7 +65,8 @@ export async function POST(
   { params }: { params: Promise<{ action: string }> },
 ) {
   const { action } = await params;
-  const { DB, PHOTOS, SITE_URL, SETUP_KEY, PEPPER } = env();
+  const settings = env();
+  const { DB, PHOTOS, SITE_URL, SETUP_KEY, PEPPER } = settings;
   const origin = req.headers.get("origin");
   const local = SITE_URL.startsWith("http://localhost:");
   if (
@@ -224,6 +234,24 @@ export async function POST(
         })),
       });
     }
+    if (action === "storage") {
+      if (local && PHOTOS) return fail("Local preview uses its own photo bucket.", 409);
+      const parsed = storage.safeParse(b);
+      if (!parsed.success) return fail("Enter the S3 endpoint, bucket, region and both keys.");
+      const input = parsed.data;
+      let endpoint;
+      try {
+        endpoint = storageEndpoint(input.AWS_ENDPOINT_URL_S3);
+        if (endpoint.origin === SITE_URL) return fail("Use the S3 provider’s endpoint.");
+      } catch {
+        return fail("Use a public HTTPS S3 endpoint without a bucket or path.");
+      }
+      input.AWS_ENDPOINT_URL_S3 = endpoint.origin;
+      if (!(await checkPhotoStorage(input).catch(() => false)))
+        return fail("Bucket check failed. Verify the S3 details and ListBucket permission.", 422);
+      await savePhotoStorage(settings, input);
+      return reply();
+    }
     if (action === "upload") {
       const bytes = new Uint8Array(await req.arrayBuffer());
       if (
@@ -238,9 +266,11 @@ export async function POST(
       if (local && PHOTOS) {
         await PHOTOS.put(key, bytes, { httpMetadata: { contentType: "image/webp" } });
       } else {
-        const uploaded = await photoRequest(env(), key, bytes).catch(() => null);
+        const uploaded = await savedPhotoStorage(settings)
+          .then((saved) => saved ? configuredPhotoRequest(saved, key, bytes) : photoRequest(settings, key, bytes))
+          .catch(() => null);
         if (!uploaded?.ok)
-          return fail("Photo upload failed. Check Neon bucket and Worker secrets.", 502);
+          return fail("Photo upload failed. Check Storage settings and the bucket’s write permission.", 502);
       }
       return reply({ url: "/media/" + key });
     }

@@ -48,10 +48,25 @@ test("Access checks and required owner activation", async ({
 }) => {
   const origin = "http://127.0.0.1:3199";
   const headers = { "X-Shop": "ft", Origin: origin };
+  const lead = await request.post("/api/enquire", {
+    headers,
+    data: {
+      name: "Admin Test Retailer",
+      business: "",
+      phone: "9000000000",
+      city: "Lucknow",
+      state: "UP",
+      note: "",
+      consent: true,
+      items: [],
+    },
+  });
+  expect(lead.ok()).toBeTruthy();
   for (const action of [
     "dashboard",
     "save",
     "status",
+    "storage",
     "upload",
     "delete-lead",
     "password",
@@ -93,6 +108,10 @@ test("Access checks and required owner activation", async ({
   await expect(page.locator(".error")).toContainText("Access denied");
   await page.locator("[name=password]").fill(pass);
   await page.getByRole("button", { name: "Sign in" }).click();
+  await page.getByRole("button", { name: "Storage", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Product photo storage" })).toBeVisible();
+  await expect(page.getByLabel("Secret access key")).toHaveAttribute("type", "password");
+  await page.getByRole("button", { name: "Products", exact: true }).click();
   await page.getByText("Add product").click();
   await page.locator("input[type=file]").setInputFiles("public/weave-0.webp");
   await expect(page.getByAltText("Remove 1")).toBeVisible();
@@ -114,10 +133,11 @@ test("Access checks and required owner activation", async ({
   await expect(page.getByText("TEST1 · Published")).toBeVisible();
   expect(await (await request.get("/products")).text()).toContain("TEST1");
   await page.getByText("Enquiries", { exact: true }).click();
-  await expect(page.getByText("Test Retailer")).toBeVisible();
-  await page.getByLabel("Enquiry status").selectOption("Quoted");
-  await expect(page.getByLabel("Enquiry status")).toHaveValue("Quoted");
+  const status = page.locator(".lead").filter({ hasText: "Admin Test Retailer" }).getByLabel("Enquiry status");
+  await expect(status).toBeVisible();
+  await status.selectOption("Quoted");
+  await expect(status).toHaveValue("Quoted");
   await page.reload();
   await page.getByText("Enquiries", { exact: true }).click();
-  await expect(page.getByLabel("Enquiry status")).toHaveValue("Quoted");
+  await expect(status).toHaveValue("Quoted");
 });
