@@ -10,14 +10,14 @@ test("Buyer journey, WhatsApp payload, SEO and responsive layout", async ({
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
-  await expect(page.getByText("woven with care.")).toBeVisible();
+  await expect(page.getByText("Bulk prices.")).toBeVisible();
   expect(
     await page.evaluate(() => document.body.scrollWidth),
   ).toBeLessThanOrEqual(390);
   await page.getByRole("button", { name: "हिन्दी" }).click();
-  await expect(page.getByText("बढ़िया कपड़े,", { exact: false })).toBeVisible();
+  await expect(page.getByText("बढ़िया कपड़े।", { exact: false })).toBeVisible();
   await page.getByRole("button", { name: "English" }).click();
-  await page.getByText("Explore Products").click();
+  await page.getByText("Browse products").click();
   await page.getByLabel("Add Red Check Gamcha").click();
   await page.getByLabel("Quantity Red Check Gamcha").fill("100");
   await page.getByLabel("Close", { exact: true }).click();
@@ -42,10 +42,11 @@ test("Buyer journey, WhatsApp payload, SEO and responsive layout", async ({
   expect(html).toContain("application/ld+json");
   expect(html).toContain('rel="canonical"');
 });
-test("Access checks and required owner activation", async ({
+test("Owner sign-in, mobile product management and buyer enquiries", async ({
   request,
   page,
 }) => {
+  test.setTimeout(120000);
   const origin = "http://127.0.0.1:3199";
   const headers = { "X-Shop": "ft", Origin: origin };
   const lead = await request.post("/api/enquire", {
@@ -109,44 +110,109 @@ test("Access checks and required owner activation", async ({
   await page.locator("[name=password]").fill(pass);
   await page.getByRole("button", { name: "Sign in" }).click();
   await page.getByRole("button", { name: "Storage", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Product photo storage" })).toBeVisible();
-  await expect(page.getByLabel("Secret access key")).toHaveAttribute("type", "password");
-  await page.getByRole("button", { name: "Products", exact: true }).click();
-  await page.getByText("Add product").click();
-  const uploaded = page.waitForResponse((response) =>
-    response.url().endsWith("/api/upload") && response.request().method() === "POST",
+  await expect(
+    page.getByRole("heading", { name: "Product photo storage" }),
+  ).toBeVisible();
+  await expect(page.getByLabel("Secret access key")).toHaveAttribute(
+    "type",
+    "password",
   );
-  await page.locator("input[type=file]").setInputFiles("public/weave-0.webp");
-  expect((await uploaded).ok()).toBeTruthy();
-  await expect(page.getByAltText("Remove 1")).toBeVisible();
-  const photo = (await page.getByAltText("Remove 1").getAttribute("src"))!;
+  await page.getByRole("button", { name: "Products", exact: true }).click();
+  const checkWidth = async (width: number, screen: string) => {
+    await page.setViewportSize({ width, height: 844 });
+    await expect
+      .poll(() => page.evaluate(() => document.documentElement.scrollWidth), {
+        message: screen,
+      })
+      .toBeLessThanOrEqual(width);
+  };
+  await expect(page.getByText("Red Check Gamcha")).toBeVisible();
+  await checkWidth(1280, "desktop");
+  await checkWidth(360, "mobile");
+  await page.getByText("Add product").click();
+  await checkWidth(360, "editor");
+  await page
+    .locator("input[type=file]")
+    .setInputFiles(["public/weave-0.webp", "public/weave-1.webp"]);
+  const first = page.getByAltText("Photo 1");
+  const second = page.getByAltText("Photo 2");
+  await expect(second).toBeVisible({ timeout: 25000 });
+  const photo = (await second.getAttribute("src"))!;
   expect((await request.get(photo)).headers()["content-type"]).toBe(
     "image/webp",
   );
-  for (const [field, value] of Object.entries({
-    name: "Test Red",
-    code: "TEST1",
-    category: "Gamcha",
-    moq: "24",
-  }))
-    await page.locator("[name=" + field + "]").fill(value);
-  await page.getByText("Save product").click();
-  await expect(page.getByText("TEST1 · Draft")).toBeVisible();
-  expect(await (await request.get("/products")).text()).not.toContain("TEST1");
-  await page.getByText("Publish", { exact: true }).click();
-  await expect(page.getByText("TEST1 · Published")).toBeVisible();
-  expect(await (await request.get("/products")).text()).toContain("TEST1");
-  await page.getByText("Enquiries", { exact: true }).click();
-  const status = page.locator(".lead").filter({ hasText: "Admin Test Retailer" }).getByLabel("Enquiry status");
+  await page.getByText("Make cover").click();
+  await expect(first).toHaveAttribute("src", photo);
+  await page.getByLabel("Remove photo 2").click();
+  await expect(second).toHaveCount(0);
+  await page.locator("[name=name]").fill("Test Red");
+  await page.locator("[name=category]").selectOption("Gamcha");
+  await page.locator("[name=moq]").fill("24");
+  await checkWidth(320, "photos");
+  await page.getByText("Save draft").click();
+  const row = page.locator(".inventoryItem").filter({ hasText: "Test Red" });
+  await expect(row).toContainText("Draft");
+  await expect(row).toContainText(/FT-[0-9A-F]{8}/);
+  expect(await (await request.get("/products")).text()).not.toContain(
+    "Test Red",
+  );
+  await page.getByRole("button", { name: /Drafts/ }).click();
+  await expect(page.locator(".inventoryItem")).toHaveCount(1);
+  await row.getByText("Publish", { exact: true }).click();
+  await expect(row).toHaveCount(0);
+  await page.getByRole("button", { name: /^Live/ }).click();
+  await expect(row).toContainText("Live");
+  const url = (await row.getByText("View").getAttribute("href"))!;
+  expect(await (await request.get(url)).text()).toContain("Test Red");
+  await row.getByText("Edit").click();
+  await expect(first).toHaveAttribute("src", photo);
+  await page.locator("[name=name]").fill("Test Red revised");
+  await page.getByText("More details").click();
+  await page.locator("[name=material]").fill("Cotton");
+  await page.getByLabel("In stock", { exact: true }).uncheck();
+  await checkWidth(1200, "details");
+  await page.getByText("Save changes").click();
+  await expect(row).toContainText("Out of stock");
+  const changed = await (await request.get(url)).text();
+  expect(changed).toContain("Test Red revised");
+  expect(changed).toContain("Out of stock");
+  expect(changed).toContain("Cotton");
+  await page.reload();
+  await page.getByLabel("Search products").fill("revised");
+  await expect(page.locator(".inventoryItem")).toHaveCount(1);
+  await row.getByText("Unpublish").click();
+  await expect(row).toContainText("Draft");
+  expect(await (await request.get("/products")).text()).not.toContain(
+    "Test Red revised",
+  );
+  await page.setViewportSize({ width: 360, height: 800 });
+  await row.getByText("Edit").click();
+  await page.locator("[name=category]").selectOption("+");
+  await page.getByLabel("New category (English)").fill("Cotton wraps");
+  await page.getByLabel("In stock", { exact: true }).check();
+  await page.getByLabel("Feature on homepage").check();
+  await page.getByRole("button", { name: "Publish", exact: true }).click();
+  await expect(row).toContainText("Live");
+  expect(await (await request.get("/products/cotton-wraps")).text()).toContain(
+    "Test Red revised",
+  );
+  await page.getByRole("button", { name: "Enquiries", exact: true }).click();
+  const status = page
+    .locator(".lead")
+    .filter({ hasText: "Admin Test Retailer" })
+    .getByLabel("Enquiry status");
   await expect(status).toBeVisible();
+  await checkWidth(360, "leads");
   await status.selectOption("Quoted");
   await expect(status).toHaveValue("Quoted");
   await page.reload();
-  await page.getByText("Enquiries", { exact: true }).click();
+  await page.getByRole("button", { name: "Enquiries", exact: true }).click();
   await expect(status).toHaveValue("Quoted");
 });
 
-test("Collection and product pages expose search and sharing metadata", async ({ request }) => {
+test("Collection and product pages expose search and sharing metadata", async ({
+  request,
+}) => {
   const urls = ["/products/gamcha", "/product/red-check-gamcha"];
   const tags = new Set<string>();
   for (const path of urls) {
@@ -157,7 +223,9 @@ test("Collection and product pages expose search and sharing metadata", async ({
     expect(html).toContain('property="og:image"');
     expect(html).toContain('name="twitter:card"');
     expect(html).toContain('"@type":"BreadcrumbList"');
-    const description = html.match(/<meta name="description" content="([^"]+)"/);
+    const description = html.match(
+      /<meta name="description" content="([^"]+)"/,
+    );
     expect(description).toBeTruthy();
     tags.add(description![1]);
   }

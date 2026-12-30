@@ -7,7 +7,6 @@ import {
   ChevronDown,
   ArrowRight,
   ArrowUpRight,
-  ChevronLeft,
   ChevronRight,
   Menu,
   X,
@@ -41,7 +40,6 @@ export default function Store({
   path: string;
 }) {
   const [hi, language] = useState(false),
-    [slide, setSlide] = useState(0),
     [menu, setMenu] = useState(false),
     [drop, setDrop] = useState(false);
   const [q, setQ] = useState(""),
@@ -335,23 +333,25 @@ export default function Store({
   }
   const browse = (
     <a className="btn" href="/products">
-      {t("Explore Products", "उत्पाद देखें")} <ArrowRight size={18} />
+      {t("Browse products", "उत्पाद देखें")} <ArrowRight size={18} />
     </a>
   );
   const enquiry = (
     <button className="btn outline" onClick={quote}>
       <WhatsApp />
-      {t("Bulk Enquiry", "थोक पूछताछ")}
+      {t("Get a quote", "थोक पूछताछ")}
     </button>
   );
   const steps = (
-    <section className="section wrap" id="how">
-      <div className="eyebrow">{t("Wholesale orders", "थोक ऑर्डर")}</div>
+    <section className="section wrap topLine" id="how">
       <h2>{t("How to order", "ऑर्डर कैसे करें")}</h2>
       <div className="steps">
         {[SwatchBook, MessagesSquare, Box].map((Icon, i) => (
           <div key={i}>
-            <Icon />
+            <div className="row between">
+              <Icon />
+              <b>0{i + 1}</b>
+            </div>
             <h3>
               {
                 [
@@ -384,40 +384,15 @@ export default function Store({
       </div>
     </section>
   );
-  const slides = [
-    [
-      "Fine textiles,",
-      "woven with care.",
-      "बढ़िया कपड़े,",
-      "हर बुनाई में अपनापन।",
-      "Source gamchas, towels, lungis and stoles in bulk for your shop or business.",
-      "अपनी दुकान के लिए गमछे, तौलिए, लुंगी और स्टोल थोक भाव पर देखें।",
-      "/collection.webp",
-    ],
-    [
-      "Everyday checks,",
-      "timeless colour.",
-      "देसी गमछे,",
-      "खूबसूरत रंग।",
-      "Explore checked gamchas and ask us about mixed colour bundles for your shop.",
-      "चेकदार गमछे देखें और अलग-अलग रंगों के बंडल के बारे में पूछें।",
-      "/weave-0.webp",
-    ],
-    [
-      "Soft textures,",
-      "natural tones.",
-      "मुलायम तौलिए,",
-      "सुकून भरे रंग।",
-      "Choose towels for your store and request rates by size and quantity.",
-      "अपनी दुकान के लिए तौलिए चुनें और साइज़ के अनुसार भाव पूछें।",
-      "/weave-1.webp",
-    ],
-  ];
-  const s = slides[slide];
   const collections = (
     <div className="grid collections">
       {cats.map((c) => (
-        <a className="category" key={c} href={"/products/" + slugify(c)}>
+        <a
+          className="category"
+          aria-label={label(c)}
+          key={c}
+          href={"/products/" + slugify(c)}
+        >
           <img src={cover(c)} alt="" loading="lazy" />
           <span>{label(c)}</span>
           <ArrowUpRight aria-hidden />
@@ -526,98 +501,59 @@ export default function Store({
         )}
         {home && (
           <>
-            <section
-              className={"hero scene" + slide}
-              aria-label={t("Textile highlights", "चुनिंदा कपड़े")}
-            >
-              <picture key={slide}>
-                {slide === 0 && (
-                  <source
-                    media="(max-width: 700px)"
-                    srcSet="/collection-mobile.webp"
-                  />
-                )}
-                <img
-                  className="heroimg"
-                  src={s[6]}
-                  alt={
-                    [
-                      "Indigo floral borders, natural tassels and rust checked fabric on a wooden loom",
-                      "Red checked gamcha",
-                      "Sage and ivory towels",
-                    ][slide]
-                  }
-                  fetchPriority="high"
-                />
-              </picture>
-              <div className="wrap herobody">
+            <section className="hero wrap">
+              <div className="herobody">
                 <div className="eyebrow">
-                  {t("Wholesale textiles", "थोक कपड़ा आपूर्तिकर्ता")}
+                  <SwatchBook size={18} />
+                  {t("Wholesale collection", "थोक संग्रह")}
                 </div>
                 <h1>
-                  {t(s[0], s[2])}
+                  {t("Fine textiles.", "बढ़िया कपड़े।")}
                   <br />
-                  <em>{t(s[1], s[3])}</em>
+                  <span>{t("Bulk prices.", "थोक के भाव।")}</span>
                 </h1>
-                <p>{t(s[4], s[5])}</p>
-                <div className="row buttons">
-                  {slide ? (
-                    <a
-                      className="btn"
-                      href={"/products/" + slugify(categories[slide - 1])}
-                    >
-                      {label(categories[slide - 1])}
-                      <ArrowRight />
-                    </a>
-                  ) : (
-                    browse
+                <p>
+                  {t(
+                    "Shop gamchas, towels, lungis and stoles for your store. Get a quote for the quantity you need.",
+                    "अपनी दुकान के लिए गमछे, तौलिए, लुंगी और स्टोल चुनें। अपनी ज़रूरत के हिसाब से भाव पूछें।",
                   )}
+                </p>
+                <div className="row buttons">
+                  {browse}
                   {enquiry}
                 </div>
-                <div className="slidebar row between">
-                  <div className="dots row">
-                    {slides.map((_, i) => (
-                      <button
-                        key={i}
-                        aria-label={"Slide " + (i + 1)}
-                        aria-current={slide === i}
-                        onClick={() => setSlide(i)}
-                      />
-                    ))}
-                  </div>
-                  <div className="row">
-                    <button
-                      className="circle"
-                      aria-label="Previous slide"
-                      onClick={() => setSlide((slide + 2) % 3)}
-                    >
-                      <ChevronLeft />
-                    </button>
-                    <button
-                      className="circle"
-                      aria-label="Next slide"
-                      onClick={() => setSlide((slide + 1) % 3)}
-                    >
-                      <ChevronRight />
-                    </button>
-                  </div>
-                </div>
               </div>
+              <img
+                fetchPriority="high"
+                className="heroimg"
+                width={1440}
+                height={1080}
+                srcSet="/studio-sm.webp 760w, /studio.webp 1440w"
+                sizes="(max-width: 700px) 95vw, 48vw"
+                src="/studio.webp"
+                alt={t(
+                  "Floral stole, striped lungi, checked gamcha and golden towel",
+                  "फूलों वाला स्टोल, धारीदार लुंगी, चेकदार गमछा और पीला तौलिया",
+                )}
+              />
             </section>
             <section className="wrap section categories">
               <div className="row between heading">
-                <h2>{t("Our collections", "श्रेणी के अनुसार देखें")}</h2>
+                <h2>{t("Shop by category", "श्रेणी के अनुसार देखें")}</h2>
                 <a href="/products" className="row textLink">
-                  {t("View all products", "सभी उत्पाद")}{" "}
-                  <ArrowUpRight size={18} />
+                  {t("View all", "सभी उत्पाद")} <ArrowUpRight size={18} />
                 </a>
               </div>
               {collections}
             </section>
             {list.length > 0 && (
               <section className="wrap section topLine">
-                <div className="eyebrow">{t("The catalogue", "कैटलॉग")}</div>
-                <h2>{t("Featured products", "चुनिंदा उत्पाद")}</h2>
+                <div className="row between heading">
+                  <h2>{t("Featured products", "चुनिंदा उत्पाद")}</h2>
+                  <a className="row textLink" href="/products">
+                    {t("View all", "सभी उत्पाद")} <ArrowRight size={18} />
+                  </a>
+                </div>
                 {cards(
                   [...list]
                     .sort((a, b) => Number(b.featured) - Number(a.featured))
@@ -802,12 +738,13 @@ export default function Store({
             {panel === "sent" ? null : form}
           </section>
         )}
+        {(home || path === "wholesale" || path === "about") && steps}
         {(home || path === "about") && (
           <section className="soft">
             <div className="wrap section duo">
               <img
                 className="about"
-                src="/hero.webp"
+                src="/collection.webp"
                 loading="lazy"
                 alt="Woven cotton textiles"
               />
@@ -825,7 +762,6 @@ export default function Store({
             </div>
           </section>
         )}
-        {(home || path === "wholesale" || path === "about") && steps}
         {path === "contact" && (
           <section className="wrap section duo">
             <div>
@@ -845,7 +781,7 @@ export default function Store({
             </div>
             <img
               className="about"
-              src="/hero.webp"
+              src="/collection.webp"
               alt="Checked and striped textiles"
             />
           </section>
@@ -895,7 +831,7 @@ export default function Store({
           </section>
         )}
         {path !== "contact" && (
-          <section className="soft">
+          <section className="quoteBand">
             <div className="wrap section row between call">
               <div>
                 <div className="eyebrow">{t("Contact us", "संपर्क करें")}</div>
