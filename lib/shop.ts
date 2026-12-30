@@ -87,3 +87,22 @@ export async function derive(password: string, salt: string) {
     n.toString(16).padStart(2, "0"),
   ).join("");
 }
+
+export const collectionNotes: Record<string, [string, string]> = {
+  Gamcha: [
+    "Explore checked gamchas with striped borders and fringed edges. Ask about fabric weight, sizes and mixed-colour bundles for your shop.",
+    "चेकदार गमछों में धारीदार किनारे और झालर के विकल्प देखें। कपड़े का वज़न, साइज़ और अलग-अलग रंगों के बंडल के बारे में पूछें।",
+  ],
+  Towels: [
+    "Compare towels by size, texture and absorbency. Tell us your preferred weight and colours for a bulk quote.",
+    "साइज़, बनावट और सोखने की क्षमता के अनुसार तौलिए चुनें। थोक भाव के लिए पसंद का वज़न और रंग बताएं।",
+  ],
+  Lungi: [
+    "Browse lungis in classic checks and stripes. Ask about available lengths, colour combinations and pack sizes before ordering.",
+    "चेक और धारीदार लुंगी देखें। ऑर्डर से पहले लंबाई, रंगों के मेल और पैकिंग के बारे में पूछें।",
+  ],
+  "Sayn Stole": [
+    "Explore printed stoles with detailed borders and tassels. Share the prints, lengths and colour mix you need for wholesale pricing.",
+    "बारीक किनारी और झालर वाले प्रिंटेड स्टोल देखें। थोक भाव के लिए अपनी पसंद के प्रिंट, लंबाई और रंग बताएं।",
+  ],
+};

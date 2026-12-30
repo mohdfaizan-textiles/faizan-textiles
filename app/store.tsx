@@ -1,7 +1,6 @@
 "use client";
 import { useEffect, useState, useRef } from "react";
 import {
-  Phone,
   Languages,
   Search,
   ShoppingBag,
@@ -26,6 +25,7 @@ import {
   wa,
   phone,
   categories,
+  collectionNotes,
   hindi,
   slugify,
   api,
@@ -62,6 +62,18 @@ export default function Store({
   const item = list.find((p) => path === "product/" + p.slug);
   const home = !path;
   const catalogue = path === "products" || !!cat;
+  const group = cat ? list.filter((p) => p.category === cat) : list;
+  const cover = (c: string) => {
+    const index = categories.indexOf(c);
+    return index >= 0
+      ? "/weave-" + index + ".webp"
+      : list.find((p) => p.category === c)?.images[0];
+  };
+  const matchingCollections = cats.filter((c) =>
+    (label(c) + " " + c)
+      .toLowerCase()
+      .includes(modalQuery.trim().toLowerCase()),
+  );
   const entries = list.filter((p) => cart[p.id] && p.available);
   const matches = list.filter(
     (p) =>
@@ -72,13 +84,16 @@ export default function Store({
         .includes((panel === "search" ? modalQuery : q).trim().toLowerCase()),
   );
   useEffect(() => {
-    language(localStorage.lang === "hi");
     try {
+      language(localStorage.lang === "hi");
       const data = JSON.parse(localStorage.basket || "{}");
       setCart(
         Object.fromEntries(
           list
-            .filter((p) => p.available && Number.isInteger(data[p.id]))
+            .filter(
+              (p) =>
+                p.available && Number.isInteger(data[p.id]) && data[p.id] > 0,
+            )
             .map((p) => [p.id, Math.max(data[p.id], p.moq)]),
         ),
       );
@@ -87,10 +102,23 @@ export default function Store({
     if (location.hash === "#enquiry") show("quote");
   }, [list]);
   useEffect(() => {
-    if (ready) {
+    const close = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setMenu(false);
+        setDrop(false);
+      }
+    };
+    document.addEventListener("keydown", close);
+    return () => document.removeEventListener("keydown", close);
+  }, []);
+  useEffect(() => {
+    if (!ready) return;
+    document.documentElement.lang = hi ? "hi-IN" : "en-IN";
+    try {
       localStorage.basket = JSON.stringify(cart);
       localStorage.lang = hi ? "hi" : "en";
-      document.documentElement.lang = hi ? "hi-IN" : "en-IN";
+    } catch {
+      // The bag can still be used in memory when device storage is blocked.
     }
   }, [ready, cart, hi]);
   useEffect(() => {
@@ -222,6 +250,13 @@ export default function Store({
         {t("Products, colours or special requirements", "उत्पाद, रंग और मात्रा")}
         <textarea
           name="note"
+          defaultValue={
+            cat && !entries.length
+              ? t("Please share wholesale prices for ", "थोक भाव बताएं – ") +
+                label(cat) +
+                ". "
+              : ""
+          }
           required={!entries.length}
           maxLength={500}
           placeholder={t("e.g. 100 red cotton gamchas", "जैसे 100 लाल सूती गमछे")}
@@ -273,6 +308,7 @@ export default function Store({
                 <button
                   className="circle"
                   aria-label={"Add " + p.name}
+                  disabled={!ready}
                   onClick={() => add(p)}
                 >
                   {cart[p.id] ? <Check /> : <Plus />}
@@ -354,9 +390,9 @@ export default function Store({
       "woven with care.",
       "बढ़िया कपड़े,",
       "हर बुनाई में अपनापन।",
-      "Discover gamchas, towels, lungis and stoles at wholesale prices for your business.",
+      "Source gamchas, towels, lungis and stoles in bulk for your shop or business.",
       "अपनी दुकान के लिए गमछे, तौलिए, लुंगी और स्टोल थोक भाव पर देखें।",
-      "/hero.webp",
+      "/collection.webp",
     ],
     [
       "Everyday checks,",
@@ -378,27 +414,24 @@ export default function Store({
     ],
   ];
   const s = slides[slide];
+  const collections = (
+    <div className="grid collections">
+      {cats.map((c) => (
+        <a className="category" key={c} href={"/products/" + slugify(c)}>
+          <img src={cover(c)} alt="" loading="lazy" />
+          <span>{label(c)}</span>
+          <ArrowUpRight aria-hidden />
+        </a>
+      ))}
+    </div>
+  );
+  const AboutHeading = home ? "h2" : "h1";
   return (
     <>
       <header>
-        <div className="ribbon">
-          <div className="wrap row between">
-            <span className="row">
-              <Phone size={14} />
-              <a href={"tel:+" + phone}>+91 79855 63189</a>
-            </span>
-            <span className="ribbonCenter">
-              {t("Wholesale enquiries welcome", "थोक पूछताछ के लिए संपर्क करें")}
-            </span>
-            <button className="row" onClick={toggleLanguage}>
-              <Languages size={16} />
-              {hi ? "English" : "हिन्दी"}
-            </button>
-          </div>
-        </div>
         <div className="wrap bar row between">
           <Brand />
-          <nav className={menu ? "open" : ""}>
+          <nav aria-label="Main" className={menu ? "open" : ""}>
             {links.map(([url, title], i) => (
               <div className="navitem row" key={url}>
                 <a
@@ -415,6 +448,7 @@ export default function Store({
                   <>
                     <button
                       aria-label="Categories"
+                      aria-expanded={drop}
                       onClick={() => setDrop(!drop)}
                     >
                       <ChevronDown size={15} />
@@ -434,6 +468,9 @@ export default function Store({
             ))}
           </nav>
           <div className="row actions">
+            <button className="language" onClick={toggleLanguage}>
+              <Languages size={18} /> {hi ? "English" : "हिन्दी"}
+            </button>
             <button
               aria-label="Search"
               onClick={() => {
@@ -458,6 +495,7 @@ export default function Store({
             <button
               className="mobile"
               aria-label="Menu"
+              aria-expanded={menu}
               onClick={() => setMenu(!menu)}
             >
               {menu ? <X /> : <Menu />}
@@ -465,25 +503,56 @@ export default function Store({
           </div>
         </div>
       </header>
-      <main>
+      <main
+        onClick={() => {
+          setDrop(false);
+          setMenu(false);
+        }}
+      >
+        {(cat || item) && (
+          <div className="wrap crumbs">
+            <a href="/">{t("Home", "होम")}</a>
+            <ChevronRight size={13} />
+            <a href="/products">{t("Products", "उत्पाद")}</a>
+            <ChevronRight size={13} />
+            {item ? (
+              <a href={"/products/" + slugify(item.category)}>
+                {label(item.category)}
+              </a>
+            ) : (
+              cat && label(cat)
+            )}
+          </div>
+        )}
         {home && (
           <>
-            <section className="hero">
-              <img
-                className="heroimg"
-                src={s[6]}
-                alt={
-                  [
-                    "Folded emerald, ivory, rust and indigo cotton textiles",
-                    "Red checked gamcha",
-                    "Sage and ivory towels",
-                  ][slide]
-                }
-                fetchPriority="high"
-              />
+            <section
+              className={"hero scene" + slide}
+              aria-label={t("Textile highlights", "चुनिंदा कपड़े")}
+            >
+              <picture key={slide}>
+                {slide === 0 && (
+                  <source
+                    media="(max-width: 700px)"
+                    srcSet="/collection-mobile.webp"
+                  />
+                )}
+                <img
+                  className="heroimg"
+                  src={s[6]}
+                  alt={
+                    [
+                      "Indigo floral borders, natural tassels and rust checked fabric on a wooden loom",
+                      "Red checked gamcha",
+                      "Sage and ivory towels",
+                    ][slide]
+                  }
+                  fetchPriority="high"
+                />
+              </picture>
               <div className="wrap herobody">
                 <div className="eyebrow">
-                  {t("Wholesale textile supplier", "थोक कपड़ा आपूर्तिकर्ता")}
+                  {t("Wholesale textiles", "थोक कपड़ा आपूर्तिकर्ता")}
                 </div>
                 <h1>
                   {t(s[0], s[2])}
@@ -537,36 +606,18 @@ export default function Store({
             </section>
             <section className="wrap section categories">
               <div className="row between heading">
-                <h2>{t("Shop by Category", "श्रेणी के अनुसार देखें")}</h2>
+                <h2>{t("Our collections", "श्रेणी के अनुसार देखें")}</h2>
                 <a href="/products" className="row textLink">
-                  {t("View all products", "सभी उत्पाद")} <ArrowRight size={17} />
+                  {t("View all products", "सभी उत्पाद")}{" "}
+                  <ArrowUpRight size={18} />
                 </a>
               </div>
-              <div className="grid">
-                {cats.map((c, i) => (
-                  <a
-                    className="category"
-                    key={c}
-                    href={"/products/" + slugify(c)}
-                  >
-                    <img
-                      src={
-                        i < 4
-                          ? "/weave-" + i + ".webp"
-                          : list.find((p) => p.category === c)?.images[0]
-                      }
-                      alt={label(c)}
-                    />
-                    <span>{label(c)}</span>
-                    <ArrowUpRight />
-                  </a>
-                ))}
-              </div>
+              {collections}
             </section>
             {list.length > 0 && (
               <section className="wrap section topLine">
                 <div className="eyebrow">{t("The catalogue", "कैटलॉग")}</div>
-                <h2>{t("Featured Products", "चुनिंदा उत्पाद")}</h2>
+                <h2>{t("Featured products", "चुनिंदा उत्पाद")}</h2>
                 {cards(
                   [...list]
                     .sort((a, b) => Number(b.featured) - Number(a.featured))
@@ -577,38 +628,67 @@ export default function Store({
           </>
         )}
         {catalogue && (
-          <section className="wrap section">
+          <section className="wrap section catalogue">
             <div className="eyebrow">
               {t("Wholesale collection", "थोक संग्रह")}
             </div>
             <div className="row between heading">
-              <h2>{cat ? label(cat) : t("All Products", "सभी उत्पाद")}</h2>
-              <button className="row textLink" onClick={() => window.print()}>
-                <Printer size={18} />
-                {t("Print / PDF", "प्रिंट / PDF")}
-              </button>
+              <h1>{cat ? label(cat) : t("All products", "सभी उत्पाद")}</h1>
+              {group.length > 0 && (
+                <button className="row textLink" onClick={() => window.print()}>
+                  <Printer size={18} />
+                  {t("Print / PDF", "प्रिंट / PDF")}
+                </button>
+              )}
             </div>
-            <div className="filters row">
-              <a className={!cat ? "selected" : ""} href="/products">
-                {t("All", "सभी")}
-              </a>
-              {cats.map((c) => (
-                <a
-                  className={cat === c ? "selected" : ""}
-                  key={c}
-                  href={"/products/" + slugify(c)}
-                >
-                  {label(c)}
+            {cat && group.length > 0 && collectionNotes[cat] && (
+              <p>{t(...collectionNotes[cat])}</p>
+            )}
+            {list.length > 0 && (
+              <div className="filters row">
+                <a className={!cat ? "selected" : ""} href="/products">
+                  {t("All", "सभी")}
                 </a>
-              ))}
-              <input
-                type="search"
-                placeholder={t("Search by name, fabric or code", "उत्पाद खोजें")}
-                value={q}
-                onChange={(e) => setQ(e.target.value)}
-              />
-            </div>
-            {cards(matches)}
+                {cats.map((c) => (
+                  <a
+                    className={cat === c ? "selected" : ""}
+                    key={c}
+                    href={"/products/" + slugify(c)}
+                  >
+                    {label(c)}
+                  </a>
+                ))}
+                {group.length > 0 && (
+                  <input
+                    type="search"
+                    aria-label={t("Search catalogue", "कैटलॉग खोजें")}
+                    placeholder={t(
+                      "Search by name, fabric or code",
+                      "उत्पाद खोजें",
+                    )}
+                    value={q}
+                    onChange={(e) => setQ(e.target.value)}
+                  />
+                )}
+              </div>
+            )}
+            {group.length > 0 ? (
+              cards(matches)
+            ) : cat ? (
+              <div className="duo preview">
+                <img className="about" src={cover(cat)} alt={label(cat)} />
+                <div>
+                  <h2>{t("Request current designs", "नए डिज़ाइन मंगाएं")}</h2>
+                  {collectionNotes[cat] && <p>{t(...collectionNotes[cat])}</p>}
+                  <button className="btn" onClick={quote}>
+                    <WhatsApp />
+                    {t("Ask for designs & prices", "डिज़ाइन और भाव पूछें")}
+                  </button>
+                </div>
+              </div>
+            ) : (
+              collections
+            )}
           </section>
         )}
         {item && (
@@ -634,7 +714,7 @@ export default function Store({
               >
                 {label(item.category)}
               </a>
-              <h2>{item.name}</h2>
+              <h1>{item.name}</h1>
               <p>{item.description}</p>
               <dl>
                 {[
@@ -664,6 +744,7 @@ export default function Store({
                 <div className="buttons row">
                   <button
                     className="btn"
+                    disabled={!ready}
                     onClick={() => {
                       if (entries.length >= 24 && !cart[item.id])
                         return show("basket");
@@ -674,7 +755,11 @@ export default function Store({
                     <WhatsApp />
                     {t("Get wholesale price", "थोक भाव पूछें")}
                   </button>
-                  <button className="btn outline" onClick={() => add(item)}>
+                  <button
+                    className="btn outline"
+                    disabled={!ready}
+                    onClick={() => add(item)}
+                  >
                     <ShoppingBag />
                     {t("Add to bag", "बैग में जोड़ें")}
                   </button>
@@ -705,7 +790,7 @@ export default function Store({
           <section className="wrap section duo">
             <div>
               <div className="eyebrow">Faizan Textile</div>
-              <h2>{t("Wholesale Enquiry", "थोक पूछताछ")}</h2>
+              <h1>{t("Wholesale enquiry", "थोक पूछताछ")}</h1>
               <p>
                 {t(
                   "Send your requirements for a quote. You can also choose products and quantities from our catalogue.",
@@ -728,7 +813,7 @@ export default function Store({
               />
               <div>
                 <div className="eyebrow">{t("About us", "हमारे बारे में")}</div>
-                <h2>Faizan Textile</h2>
+                <AboutHeading>Faizan Textile</AboutHeading>
                 <p>
                   {t(
                     "We supply gamchas, towels, lungis and stoles to retailers and wholesale buyers. Choose the designs that suit your customers and talk to us directly about colours, pack sizes and prices.",
@@ -741,6 +826,30 @@ export default function Store({
           </section>
         )}
         {(home || path === "wholesale" || path === "about") && steps}
+        {path === "contact" && (
+          <section className="wrap section duo">
+            <div>
+              <h1>{t("Contact Faizan Textile", "फ़ैज़ान टेक्सटाइल से संपर्क करें")}</h1>
+              <p>
+                {t(
+                  "For prices and delivery estimates, share your product, quantity and delivery PIN code.",
+                  "भाव और डिलीवरी की जानकारी के लिए उत्पाद, मात्रा और पिन कोड बताएं।",
+                )}
+              </p>
+              <div className="buttons row">
+                <a className="btn" href={"tel:+" + phone}>
+                  +91 79855 63189
+                </a>
+                {contact}
+              </div>
+            </div>
+            <img
+              className="about"
+              src="/hero.webp"
+              alt="Checked and striped textiles"
+            />
+          </section>
+        )}
         {(home || path === "contact" || path === "wholesale") && (
           <section className="wrap section topLine duo">
             <div>
@@ -759,7 +868,7 @@ export default function Store({
         )}
         {path === "privacy" && (
           <section className="wrap section prose">
-            <h2>Privacy policy</h2>
+            <h1>Privacy policy</h1>
             <p>
               We store the contact details, product selections and notes you
               submit to respond to wholesale enquiries. Our hosting provider is
@@ -776,7 +885,7 @@ export default function Store({
         )}
         {path === "terms" && (
           <section className="wrap section prose">
-            <h2>Wholesale terms</h2>
+            <h1>Wholesale terms</h1>
             <p>
               Images illustrate the collection. Confirm current colours, stock,
               quantity, pricing, freight, payment and return terms with Faizan
@@ -785,21 +894,23 @@ export default function Store({
             </p>
           </section>
         )}
-        <section className="soft">
-          <div className="wrap section row between call">
-            <div>
-              <div className="eyebrow">{t("Contact us", "संपर्क करें")}</div>
-              <h2>{t("Looking for bulk pricing?", "थोक भाव जानना है?")}</h2>
-              <a href={"tel:+" + phone}>+91 79855 63189</a>
+        {path !== "contact" && (
+          <section className="soft">
+            <div className="wrap section row between call">
+              <div>
+                <div className="eyebrow">{t("Contact us", "संपर्क करें")}</div>
+                <h2>{t("Looking for bulk pricing?", "थोक भाव जानना है?")}</h2>
+                <a href={"tel:+" + phone}>+91 79855 63189</a>
+              </div>
+              <div className="row buttons">
+                <button className="btn" onClick={quote}>
+                  {t("Request a quote", "भाव पूछें")} <ArrowRight size={18} />
+                </button>
+                {contact}
+              </div>
             </div>
-            <div className="row buttons">
-              <button className="btn" onClick={quote}>
-                {t("Request a quote", "भाव पूछें")} <ArrowRight size={18} />
-              </button>
-              {contact}
-            </div>
-          </div>
-        </section>
+          </section>
+        )}
       </main>
       <footer>
         <div className="wrap">
@@ -865,9 +976,22 @@ export default function Store({
                   <ArrowUpRight />
                 </a>
               ))}
-              {matches.length === 0 && (
-                <p>{t("No matches", "कोई उत्पाद नहीं मिला")}</p>
-              )}
+              {matches.length === 0 &&
+                (matchingCollections.length === 0 ? (
+                  <p>{t("No matches", "कोई उत्पाद नहीं मिला")}</p>
+                ) : (
+                  matchingCollections.map((c) => (
+                    <a
+                      className="row line"
+                      key={c}
+                      href={"/products/" + slugify(c)}
+                    >
+                      <img src={cover(c)} alt="" />
+                      <span>{label(c)}</span>
+                      <ArrowUpRight />
+                    </a>
+                  ))
+                ))}
             </>
           )}
           {panel === "basket" &&

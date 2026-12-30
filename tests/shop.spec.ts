@@ -113,7 +113,11 @@ test("Access checks and required owner activation", async ({
   await expect(page.getByLabel("Secret access key")).toHaveAttribute("type", "password");
   await page.getByRole("button", { name: "Products", exact: true }).click();
   await page.getByText("Add product").click();
+  const uploaded = page.waitForResponse((response) =>
+    response.url().endsWith("/api/upload") && response.request().method() === "POST",
+  );
   await page.locator("input[type=file]").setInputFiles("public/weave-0.webp");
+  expect((await uploaded).ok()).toBeTruthy();
   await expect(page.getByAltText("Remove 1")).toBeVisible();
   const photo = (await page.getByAltText("Remove 1").getAttribute("src"))!;
   expect((await request.get(photo)).headers()["content-type"]).toBe(
@@ -140,4 +144,25 @@ test("Access checks and required owner activation", async ({
   await page.reload();
   await page.getByText("Enquiries", { exact: true }).click();
   await expect(status).toHaveValue("Quoted");
+});
+
+test("Collection and product pages expose search and sharing metadata", async ({ request }) => {
+  const urls = ["/products/gamcha", "/product/red-check-gamcha"];
+  const tags = new Set<string>();
+  for (const path of urls) {
+    const response = await request.get(path);
+    expect(response.ok()).toBeTruthy();
+    const html = await response.text();
+    expect(html.match(/<h1\b/g)).toHaveLength(1);
+    expect(html).toContain('property="og:image"');
+    expect(html).toContain('name="twitter:card"');
+    expect(html).toContain('"@type":"BreadcrumbList"');
+    const description = html.match(/<meta name="description" content="([^"]+)"/);
+    expect(description).toBeTruthy();
+    tags.add(description![1]);
+  }
+  expect(tags.size).toBe(2);
+  const sitemap = await (await request.get("/sitemap.xml")).text();
+  expect(sitemap).toContain("<image:loc>");
+  expect(sitemap).toContain("/weave-0.webp");
 });

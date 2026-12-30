@@ -1,7 +1,7 @@
 export function Brand() {
   return (
     <a className="brand" href="/" aria-label="Faizan Textile home">
-      <img src="/mark.svg" alt="" />
+      <img src="/monogram.png" width="52" height="52" alt="" />
       <span>
         Faizan<small>TEXTILE</small>
       </span>
