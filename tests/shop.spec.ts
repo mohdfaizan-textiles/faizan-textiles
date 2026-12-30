@@ -234,3 +234,74 @@ test("Collection and product pages expose search and sharing metadata", async ({
   expect(sitemap).toContain("<image:loc>");
   expect(sitemap).toContain("/weave-0.webp");
 });
+
+test("Responsive header, category menu, languages and enquiry shortcuts", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await expect(
+    page.getByRole("button", { name: "Search", exact: true }),
+  ).toBeEnabled();
+  await expect(page.locator("h1")).toHaveCSS(
+    "font-family",
+    /Cormorant Garamond/,
+  );
+  await expect(page.locator("body")).toHaveCSS("font-family", /Jost/);
+  await expect(page.locator(".tradeStrip a")).toHaveAttribute(
+    "href",
+    "https://wa.me/917985563189",
+  );
+  for (const width of [320, 390, 768, 991, 1440]) {
+    await page.setViewportSize({ width, height: 844 });
+    for (const language of ["हिन्दी", "English"]) {
+      await page.getByRole("button", { name: language, exact: true }).click();
+      await page.evaluate(() => document.fonts.ready);
+      const metrics = await page.locator("header").evaluate((el) => {
+        const brand = el.querySelector(".brand")!.getBoundingClientRect();
+        const overlap = [...el.querySelectorAll(".bar button,nav a")].some(
+          (node) => {
+            const r = node.getBoundingClientRect();
+            return (
+              r.width > 0 &&
+              r.right > brand.left &&
+              r.left < brand.right &&
+              r.top < brand.bottom &&
+              r.bottom > brand.top
+            );
+          },
+        );
+        return {
+          overlap,
+          offset: Math.abs(brand.left + brand.width / 2 - innerWidth / 2),
+          width: document.documentElement.scrollWidth,
+        };
+      });
+      expect(metrics.overlap, "header at " + width + "px").toBe(false);
+      expect(metrics.offset).toBeLessThan(1);
+      expect(metrics.width).toBeLessThanOrEqual(width);
+    }
+  }
+  await page.getByRole("button", { name: "Categories" }).click();
+  await expect(
+    page.getByRole("navigation").getByRole("link", { name: "Gamcha" }),
+  ).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(
+    page.getByRole("button", { name: "Categories" }),
+  ).toHaveAttribute("aria-expanded", "false");
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.getByRole("button", { name: "Menu", exact: true }).click();
+  await page.getByRole("button", { name: "Categories" }).click();
+  await expect(
+    page.getByRole("navigation").getByRole("link", { name: "Towels" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Search", exact: true }).click();
+  await expect(page.getByRole("navigation")).toBeHidden();
+  await page.getByRole("dialog").getByRole("searchbox").fill("Red Check");
+  await expect(
+    page.getByRole("dialog").getByText("Red Check Gamcha"),
+  ).toBeVisible();
+  await page.getByLabel("Close", { exact: true }).click();
+  await page.getByRole("button", { name: "Enquiry bag", exact: true }).click();
+  await expect(page.getByText("Your enquiry bag is empty.")).toBeVisible();
+});
