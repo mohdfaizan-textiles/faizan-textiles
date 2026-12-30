@@ -1,7 +1,6 @@
 "use client";
 import { useEffect, useState, useRef } from "react";
 import {
-  Languages,
   Search,
   ShoppingBag,
   ChevronDown,
@@ -325,7 +324,7 @@ export default function Store({
             "उपलब्ध डिज़ाइन और दरें जानने के लिए संपर्क करें।",
           )}
         </p>
-        <button className="btn" onClick={quote}>
+        <button className="btn" disabled={!ready} onClick={quote}>
           {t("Request a quote", "भाव पूछें")}
         </button>
       </div>
@@ -337,7 +336,7 @@ export default function Store({
     </a>
   );
   const enquiry = (
-    <button className="btn outline" onClick={quote}>
+    <button className="btn outline" disabled={!ready} onClick={quote}>
       <WhatsApp />
       {t("Get a quote", "थोक पूछताछ")}
     </button>
@@ -404,9 +403,29 @@ export default function Store({
   return (
     <>
       <header>
-        <div className="wrap bar row between">
+        <div className="tradeStrip">
+          <a href={wa} target="_blank" rel="noreferrer">
+            <WhatsApp />
+            {t("Wholesale enquiries", "थोक पूछताछ")} <span>+91 79855 63189</span>
+            <ArrowUpRight size={15} />
+          </a>
+        </div>
+        <div className="wrap bar">
+          <button
+            className="menuTrigger"
+            aria-label="Menu"
+            disabled={!ready}
+            aria-expanded={menu}
+            aria-controls="site-nav"
+            onClick={() => {
+              setMenu(!menu);
+              setDrop(false);
+            }}
+          >
+            {menu ? <X /> : <Menu />}
+          </button>
           <Brand />
-          <nav aria-label="Main" className={menu ? "open" : ""}>
+          <nav id="site-nav" aria-label="Main" className={menu ? "open" : ""}>
             {links.map(([url, title], i) => (
               <div className="navitem row" key={url}>
                 <a
@@ -423,6 +442,7 @@ export default function Store({
                   <>
                     <button
                       aria-label="Categories"
+                      disabled={!ready}
                       aria-expanded={drop}
                       onClick={() => setDrop(!drop)}
                     >
@@ -432,6 +452,7 @@ export default function Store({
                       <div className="dropdown">
                         {cats.map((c) => (
                           <a key={c} href={"/products/" + slugify(c)}>
+                            <img alt="" src={cover(c)} width="36" height="36" />
                             {label(c)}
                           </a>
                         ))}
@@ -442,40 +463,39 @@ export default function Store({
               </div>
             ))}
           </nav>
-          <div className="row actions">
-            <button className="language" onClick={toggleLanguage}>
-              <Languages size={18} /> {hi ? "English" : "हिन्दी"}
-            </button>
-            <button
-              aria-label="Search"
-              onClick={() => {
-                setModalQuery("");
-                show("search");
-              }}
-            >
-              <Search />
-            </button>
-            <button
-              className="bag"
-              aria-label="Enquiry bag"
-              onClick={() => show("basket")}
-            >
-              <ShoppingBag />
-              {entries.length > 0 && <b>{entries.length}</b>}
-            </button>
-            <a className="btn" href={wa} target="_blank" rel="noreferrer">
-              <WhatsApp />
-              WhatsApp
-            </a>
-            <button
-              className="mobile"
-              aria-label="Menu"
-              aria-expanded={menu}
-              onClick={() => setMenu(!menu)}
-            >
-              {menu ? <X /> : <Menu />}
-            </button>
-          </div>
+          <button
+            className="searchTrigger"
+            aria-label="Search"
+            disabled={!ready}
+            onClick={() => {
+              setMenu(false);
+              setDrop(false);
+              setModalQuery("");
+              show("search");
+            }}
+          >
+            <Search />
+          </button>
+          <button
+            className="language"
+            disabled={!ready}
+            onClick={toggleLanguage}
+          >
+            {hi ? "English" : "हिन्दी"}
+          </button>
+          <button
+            className="bag"
+            aria-label="Enquiry bag"
+            disabled={!ready}
+            onClick={() => {
+              setMenu(false);
+              setDrop(false);
+              show("basket");
+            }}
+          >
+            <ShoppingBag />
+            {entries.length > 0 && <b>{entries.length}</b>}
+          </button>
         </div>
       </header>
       <main
@@ -504,7 +524,7 @@ export default function Store({
             <section className="hero wrap">
               <div className="herobody">
                 <div className="eyebrow">
-                  <SwatchBook size={18} />
+                  <span aria-hidden="true" className="loomRule" />
                   {t("Wholesale collection", "थोक संग्रह")}
                 </div>
                 <h1>
@@ -616,7 +636,7 @@ export default function Store({
                 <div>
                   <h2>{t("Request current designs", "नए डिज़ाइन मंगाएं")}</h2>
                   {collectionNotes[cat] && <p>{t(...collectionNotes[cat])}</p>}
-                  <button className="btn" onClick={quote}>
+                  <button className="btn" disabled={!ready} onClick={quote}>
                     <WhatsApp />
                     {t("Ask for designs & prices", "डिज़ाइन और भाव पूछें")}
                   </button>
@@ -839,7 +859,7 @@ export default function Store({
                 <a href={"tel:+" + phone}>+91 79855 63189</a>
               </div>
               <div className="row buttons">
-                <button className="btn" onClick={quote}>
+                <button className="btn" disabled={!ready} onClick={quote}>
                   {t("Request a quote", "भाव पूछें")} <ArrowRight size={18} />
                 </button>
                 {contact}

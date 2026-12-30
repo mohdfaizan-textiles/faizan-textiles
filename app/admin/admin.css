@@ -1,6 +1,19 @@
+.manager h2,
+.manager .login h3 {
+  font-family: var(--sans);
+  font-weight: 580;
+  letter-spacing: -0.01em;
+}
+.manager .workspace h1 {
+  letter-spacing: -0.02em;
+  font-weight: 700;
+}
+.manager .itemInfo h3 {
+  font-weight: 600;
+}
 .access,
 .manager {
-  background: #f5f7fc;
+  background: #f9f5f2;
   min-height: 100dvh;
   overflow-wrap: anywhere;
 }
@@ -20,7 +33,7 @@
   overflow: hidden;
 }
 .authAside {
-  background: linear-gradient(#e8edff, #c1c6f1 65%);
+  background: linear-gradient(#f9e7dd, #c1c6f1 65%);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -50,7 +63,7 @@
   color: var(--accent);
 }
 .login h3 {
-  font-size: 28px;
+  font: 650 34px/1.1 var(--serif);
 }
 .manager {
   display: grid;
@@ -82,18 +95,18 @@
   justify-content: flex-start;
   gap: 12px;
   font-weight: 600;
-  color: #53617a;
+  color: #685761;
   padding: 14px;
   border-radius: 12px;
 }
 .adminTabs button:hover,
 .adminLinks > *:hover {
-  background: #f6f8fc;
+  background: #faf4f2;
 }
 .adminTabs [aria-current],
 .adminTabs [aria-current]:hover {
   color: var(--accent);
-  background: #eaf0ff;
+  background: #f6e7e9;
 }
 .adminTabs b {
   background: var(--accent);
@@ -133,7 +146,7 @@
 .workspace small,
 .dropZone small {
   display: block;
-  color: #5b6981;
+  color: #685761;
   font-size: 13px;
   font-weight: 450;
 }
@@ -178,7 +191,7 @@
   margin: 0 0 16px;
   padding: 12px 16px;
   border-radius: 12px;
-  background: #fff0ef;
+  background: #f5e4e3;
   font-size: 14px;
   color: #ab222e;
 }
@@ -211,14 +224,14 @@
   gap: 7px;
   font-weight: 600;
   font-size: 14px;
-  color: #53617a;
+  color: #685761;
 }
 .viewTabs span {
   font-size: 12px;
 }
 .viewTabs [aria-pressed="true"] {
-  background: #e3ebff;
-  color: #2049c7;
+  background: #f1dfe4;
+  color: var(--accent);
 }
 .findProduct {
   position: relative;
@@ -228,7 +241,7 @@
   position: absolute;
   left: 13px;
   top: 14px;
-  color: #63718c;
+  color: #785b6a;
 }
 .findProduct input {
   margin: 0;
@@ -280,8 +293,8 @@
   border-radius: 50%;
 }
 .draft {
-  background: #f0f2f7;
-  color: #596987;
+  background: #f1ebea;
+  color: #664e59;
 }
 .out {
   background: #fff0dc;
@@ -297,14 +310,14 @@
   gap: 6px;
   font-weight: 600;
   border-radius: 10px;
-  color: #43516f;
+  color: #634753;
 }
 .itemActions > *:hover {
   background: var(--soft);
 }
 .itemActions .editButton {
-  border: 1px solid #d7e2ff;
-  background: #f1f5ff;
+  border: 1px solid #e9d2d7;
+  background: #f7efeb;
   color: var(--accent);
 }
 .blank {
@@ -389,8 +402,8 @@
 }
 .dropZone {
   position: relative;
-  background: #f4f7ff;
-  border: 1.5px dashed #96aeea;
+  background: #fbf6f4;
+  border: 1.5px dashed #b9949e;
   display: grid;
   justify-items: center;
   align-content: center;
@@ -458,7 +471,7 @@
   border: 0;
   border-radius: 30px;
   padding: 0;
-  background: #b5bfd0;
+  background: #b9aeb2;
   cursor: pointer;
   margin: 0;
 }
@@ -482,7 +495,7 @@
   position: sticky;
   bottom: 0;
   z-index: 2;
-  background: #f5f7fc;
+  background: #f9f5f2;
   padding: 14px 0 calc(14px + env(safe-area-inset-bottom));
   border-top: 1px solid var(--line);
 }
@@ -632,7 +645,7 @@
   .authAside {
     flex-direction: row;
     align-items: center;
-    background: linear-gradient(90deg, #eef3ff, #c5caf5 60%);
+    background: linear-gradient(90deg, #ffefde, #c5caf5 60%);
     overflow: hidden;
   }
   .authAside .brand {
@@ -665,7 +678,7 @@
   .itemActions {
     grid-column: 1/-1;
     gap: 6px;
-    border-top: 1px solid #eef1f7;
+    border-top: 1px solid var(--line);
     padding-top: 10px;
   }
   .itemActions > * {
