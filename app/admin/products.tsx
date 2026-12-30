@@ -10,7 +10,7 @@ import {
   Search,
   X,
 } from "lucide-react";
-import { api, categories, slugify, type Product } from "@/lib/shop";
+import { api, categories, categoryName, slugify, type Product } from "@/lib/shop";
 import { compress } from "@/lib/admin-utils";
 
 function newProduct(): Product {
@@ -92,7 +92,7 @@ export default function Products({
       if (!item.name.trim()) throw Error("Enter a product name.");
       if (!slugify(item.category))
         throw Error("Enter a category in English so buyers can open its link.");
-      const category = item.category.trim();
+      const category = categoryName(item.category);
       const same = cats.find((c) => slugify(c) === slugify(category));
       const code =
         item.code.trim() || "FT-" + item.id.slice(0, 8).toUpperCase();
@@ -242,9 +242,25 @@ export default function Products({
                 onChange={(e) => update({ name: e.target.value })}
               />
             </label>
-            <label>
-              Category
+            <div>
+              <div className="row between">
+                <label htmlFor="productCategory">Category</label>
+                {!custom && (
+                  <button
+                    type="button"
+                    className="row textLink"
+                    style={{ minHeight: 40 }}
+                    onClick={() => {
+                      setCustom(true);
+                      update({ category: "" });
+                    }}
+                  >
+                    <Plus size={17} /> New category
+                  </button>
+                )}
+              </div>
               <select
+                id="productCategory"
                 name="category"
                 aria-label="Category"
                 value={custom ? "+" : p.category}
@@ -263,11 +279,12 @@ export default function Products({
                 ))}
                 <option value="+">+ New category</option>
               </select>
-            </label>
+            </div>
             {custom && (
               <label>
                 New category (English)
                 <input
+                  autoFocus
                   name="newCategory"
                   value={p.category}
                   required

@@ -4,6 +4,13 @@ export default {
   poweredByHeader: false,
   devIndicators: false,
   images: { unoptimized: true },
+  async redirects() {
+    return ["sayn-stole", "syan-stole"].map((slug) => ({
+      source: "/products/" + slug,
+      destination: "/products/ryan-stole",
+      permanent: true,
+    }));
+  },
   async headers() {
     return [
       {

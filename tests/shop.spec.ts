@@ -187,7 +187,7 @@ test("Owner sign-in, mobile product management and buyer enquiries", async ({
   );
   await page.setViewportSize({ width: 360, height: 800 });
   await row.getByText("Edit").click();
-  await page.locator("[name=category]").selectOption("+");
+  await page.getByRole("button", {name:"New category",exact:true}).click();
   await page.getByLabel("New category (English)").fill("Cotton wraps");
   await page.getByLabel("In stock", { exact: true }).check();
   await page.getByLabel("Feature on homepage").check();
@@ -304,4 +304,17 @@ test("Responsive header, category menu, languages and enquiry shortcuts", async 
   await page.getByLabel("Close", { exact: true }).click();
   await page.getByRole("button", { name: "Enquiry bag", exact: true }).click();
   await expect(page.getByText("Your enquiry bag is empty.")).toBeVisible();
+});
+
+test("Ryan Stole replaces the old category and keeps old links working", async ({ request }) => {
+  const old = await request.get("/products/sayn-stole", { maxRedirects: 0 });
+  expect(old.status()).toBe(308);
+  expect(old.headers().location).toContain("/products/ryan-stole");
+  const html = await (await request.get("/products/ryan-stole")).text();
+  expect(html).toContain("Ryan Stole");
+  expect(html).toContain("Marigold Print Stole");
+  expect(html).not.toContain("Sayn Stole");
+  const xml = await (await request.get("/sitemap.xml")).text();
+  expect(xml).toContain("/products/ryan-stole");
+  expect(xml).not.toContain("/products/sayn-stole");
 });
