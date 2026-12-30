@@ -1,43 +1,28 @@
 "use client";
 import { useEffect, useState } from "react";
 import { Brand } from "@/lib/brand";
+import { api, derive, states, type Product, type Lead } from "@/lib/shop";
+import { exportLeads } from "@/lib/admin-utils";
 import {
-  api,
-  derive,
-  states,
-  slugify,
-  categories,
-  type Product,
-  type Lead,
-} from "@/lib/shop";
-import { compress, exportLeads } from "@/lib/admin-utils";
-import {
-  Plus,
   LogOut,
-  UploadCloud,
-  ArrowLeft,
   LockKeyhole,
+  Package,
+  MessagesSquare,
+  Cloud,
+  ShieldCheck,
+  ArrowUpRight,
+  Download,
 } from "lucide-react";
+import Products from "./products";
 import "./admin.css";
 
-const empty: Product = {
-  id: "",
-  slug: "",
-  name: "",
-  category: "",
-  code: "",
-  material: "",
-  size: "",
-  colours: "",
-  price: "",
-  pack: "",
-  moq: 1,
-  description: "",
-  published: false,
-  featured: false,
-  available: true,
-  images: [],
+const pages = {
+  Products: Package,
+  Enquiries: MessagesSquare,
+  Storage: Cloud,
+  Security: ShieldCheck,
 };
+
 type Data = { products: Product[]; leads: Lead[] };
 type Challenge = { setup: boolean; salt: string };
 export default function Admin() {
@@ -46,9 +31,7 @@ export default function Admin() {
     [tab, setTab] = useState("Products");
   const [busy, working] = useState(false),
     [error, report] = useState(""),
-    [msg, notify] = useState(""),
-    [q, query] = useState("");
-  const [p, edit] = useState<Product>();
+    [msg, notify] = useState("");
   const refresh = async () => setData(await api("dashboard"));
   async function run(fn: () => Promise<void>) {
     working(true);
@@ -76,8 +59,6 @@ export default function Admin() {
   }, []);
   function go(name: string) {
     setTab(name);
-    edit(undefined);
-    query("");
     notify("");
     report("");
     window.scrollTo(0, 0);
@@ -133,7 +114,7 @@ export default function Admin() {
       className="login"
       key={String(setup) + String(!!data)}
     >
-      <LockKeyhole />
+      <LockKeyhole className="lock" />
       <h3>
         {data
           ? "Change password"
@@ -219,7 +200,9 @@ export default function Admin() {
     run(async () => {
       await api("storage", values);
       form.reset();
-      notify("Storage settings saved. Upload a product photo to verify write access.");
+      notify(
+        "Storage settings saved. Upload a product photo to verify write access.",
+      );
     });
   }
   const feedback = (
@@ -235,339 +218,205 @@ export default function Admin() {
   if (!data)
     return (
       <main className="access">
-        <Brand />
-        {challenge ? auth : "Loading…"}
-        {feedback}
+        <div className="authWindow">
+          <div className="authAside">
+            <Brand />
+            <img src="/studio-sm.webp" alt="" />
+          </div>
+          <div className="authBody">
+            {challenge ? auth : <p>Loading store…</p>}
+            {feedback}
+            <a className="textLink" href="/">
+              Back to store
+            </a>
+          </div>
+        </div>
       </main>
     );
   const { products, leads } = data;
-  function update(changes: Partial<Product>) {
-    if (p) edit({ ...p, ...changes });
-  }
-  function save(item: Product) {
-    run(async () => {
-      if (!item.images.length) throw Error("Upload at least one photo.");
-      if (!slugify(item.category))
-        throw Error("Use an English category name for the URL.");
-      await api("save", item);
-      await refresh();
-      go("Products");
-      notify("Product saved.");
-    });
-  }
-  const cats = [
-    ...new Set([...categories, ...products.map((i) => i.category)]),
-  ];
-  const matching = products.filter((i) =>
-    [i.name, i.code, i.category]
-      .join(" ")
-      .toLowerCase()
-      .includes(q.toLowerCase()),
-  );
+  const newLeads = leads.filter((l) => l.status === "New").length;
   return (
-    <main className="admin wrap">
-      <div className="row between">
+    <main className="manager">
+      <aside>
         <Brand />
-        <button
-          className="row"
-          onClick={() =>
-            run(async () => {
-              await api("logout");
-              location.reload();
-            })
-          }
-        >
-          <LogOut size={17} /> Sign out
-        </button>
-      </div>
-      <div className="row tabs">
-        {["Products", "Enquiries", "Storage", "Security"].map((name) => (
-          <button
-            key={name}
-            className={name === tab ? "chosen" : ""}
-            onClick={() => go(name)}
-          >
-            {name}
-          </button>
-        ))}
-      </div>
-      {feedback}
-      {tab === "Security" ? (
-        auth
-      ) : tab === "Storage" ? (
-        <form className="login" onSubmit={saveStorage} autoComplete="off">
-          <h2>Product photo storage</h2>
-          <p>Enter the details for a private S3-compatible bucket. Saving checks bucket access and replaces the credentials used for new uploads.</p>
-          <label>
-            S3 endpoint
-            <input name="AWS_ENDPOINT_URL_S3" type="url" placeholder="https://s3.us-east-1.amazonaws.com" required maxLength={500} />
-          </label>
-          <label>
-            Bucket name
-            <input name="AWS_S3_BUCKET" required maxLength={63} />
-          </label>
-          <label>
-            Signing region
-            <input name="AWS_REGION" placeholder="us-east-1" required maxLength={63} />
-          </label>
-          <label>
-            Access key ID
-            <input name="AWS_ACCESS_KEY_ID" required maxLength={512} />
-          </label>
-          <label>
-            Secret access key
-            <input name="AWS_SECRET_ACCESS_KEY" type="password" autoComplete="new-password" required maxLength={512} />
-          </label>
-          <button className="btn" disabled={busy}>Check and save storage</button>
-        </form>
-      ) : tab === "Enquiries" ? (
-        <>
-          <div className="row between heading">
-            <h2>Enquiries ({leads.length})</h2>
-            <button className="btn" onClick={() => exportLeads(leads)}>
-              Export CSV
+        <div className="adminTabs" aria-label="Store management">
+          {Object.entries(pages).map(([name, Icon]) => (
+            <button
+              key={name}
+              disabled={busy}
+              aria-label={name}
+              aria-current={name === tab ? "page" : undefined}
+              onClick={() => go(name)}
+            >
+              <Icon size={21} />
+              {name}
+              {name === "Enquiries" && newLeads > 0 && <b>{newLeads}</b>}
             </button>
-          </div>
-          <p>
-            Latest 500 requests ·{" "}
-            {leads.filter((l) => l.status === "New").length} new
-          </p>
-          {!leads.length && <div className="empty">No enquiries yet.</div>}
-          {leads.map(({ id, details: d, status, created }) => (
-            <article className="lead" key={id}>
-              <div className="row between">
-                <h3>{d.name}</h3>
-                <select
-                  aria-label="Enquiry status"
-                  value={status}
-                  disabled={busy}
-                  onChange={(e) =>
-                    run(async () => {
-                      await api("status", { id, status: e.target.value });
-                      await refresh();
-                    })
-                  }
-                >
-                  {states.map((s) => (
-                    <option key={s}>{s}</option>
-                  ))}
-                </select>
-              </div>
-              <small>
-                #{id.slice(0, 8)} ·{" "}
-                {new Date(created).toLocaleString("en-IN", {
-                  timeZone: "Asia/Kolkata",
-                })}{" "}
-                IST
-              </small>
-              <p>
-                {d.business} · {d.city}, {d.state} · {d.phone}
-              </p>
-              {d.items.map((i) => (
-                <div key={i.code}>
-                  {i.code} · {i.name} × {i.qty}
-                </div>
-              ))}
-              <p>{d.note}</p>
-              <div className="row between">
-                <a
-                  className="btn outline"
-                  href={"https://wa.me/91" + d.phone}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  WhatsApp buyer
-                </a>
-                <button
-                  onClick={() => {
-                    if (confirm("Permanently delete this enquiry?"))
-                      run(async () => {
-                        await api("delete-lead", { id });
-                        await refresh();
-                      });
-                  }}
-                >
-                  Delete
-                </button>
-              </div>
-            </article>
           ))}
-        </>
-      ) : p ? (
-        <>
-          <button className="row" onClick={() => edit(undefined)}>
-            <ArrowLeft size={18} /> Back to products
-          </button>
-          <h2>Product details</h2>
-          <form
-            className="fields editor"
-            onSubmit={(e) => {
-              e.preventDefault();
-              save({ ...p, slug: p.slug || slugify(p.name + "-" + p.code) });
-            }}
+        </div>
+        <div className="adminLinks">
+          <a href="/" target="_blank" rel="noreferrer">
+            View store <ArrowUpRight size={17} />
+          </a>
+          <button
+            disabled={busy}
+            onClick={() =>
+              run(async () => {
+                await api("logout");
+                location.reload();
+              })
+            }
           >
-            <div className="full">
-              <div className="row thumbs">
-                {p.images.map((url, i) => (
-                  <button
-                    key={url}
-                    type="button"
-                    title="Remove photo"
-                    onClick={() =>
-                      update({ images: p.images.filter((_, j) => j !== i) })
-                    }
-                  >
-                    <img src={url} alt={"Remove " + (i + 1)} />×
-                  </button>
-                ))}
+            <LogOut size={17} /> Sign out
+          </button>
+        </div>
+      </aside>
+      <div className="workspace">
+        {tab !== "Products" && tab !== "Enquiries" && <h1>{tab}</h1>}
+        {tab === "Products"
+          ? msg && (
+              <div className="success" role="status">
+                {msg}
               </div>
-              <label className="upload">
-                <UploadCloud /> Add photos · first image is cover · up to 6
-                <input
-                  type="file"
-                  multiple
-                  accept="image/jpeg,image/png,image/webp"
-                  disabled={busy}
-                  onChange={(e) => {
-                    const files = Array.from(e.target.files || []);
-                    e.target.value = "";
-                    run(async () => {
-                      if (files.length + p.images.length > 6)
-                        throw Error("Choose up to 6 images.");
-                      const urls = [...p.images];
-                      for (const f of files)
-                        urls.push((await api("upload", await compress(f))).url);
-                      edit((old) =>
-                        old && old.id === p.id ? { ...old, images: urls } : old,
-                      );
-                    });
-                  }}
-                />
-              </label>
-            </div>
-            {(
-              [
-                "name",
-                "code",
-                "category",
-                "material",
-                "size",
-                "colours",
-                "pack",
-                "moq",
-                "price",
-                "slug",
-              ] as const
-            ).map((k, i) => (
-              <label key={k}>
-                {
-                  [
-                    "Product name",
-                    "Product code",
-                    "Category (select or type a new one)",
-                    "Material",
-                    "Size",
-                    "Colours",
-                    "Packing",
-                    "Minimum pieces",
-                    "Price label (blank for quote only)",
-                    "URL slug (auto if blank)",
-                  ][i]
-                }
-                <input
-                  name={k}
-                  list={k === "category" ? "categories" : undefined}
-                  type={k === "moq" ? "number" : "text"}
-                  required={i < 3 || k === "moq"}
-                  pattern={
-                    k === "slug" ? "[a-z0-9]+(\\-[a-z0-9]+)*" : undefined
-                  }
-                  maxLength={100}
-                  min={1}
-                  max={999999}
-                  value={p[k] || ""}
-                  onChange={(e) =>
-                    update({
-                      [k]:
-                        k === "moq" ? Number(e.target.value) : e.target.value,
-                    })
-                  }
-                />
-              </label>
-            ))}
-            <datalist id="categories">
-              {cats.map((c) => (
-                <option key={c} value={c} />
-              ))}
-            </datalist>
-            <label className="full">
-              Description
-              <textarea
-                name="description"
-                maxLength={2000}
-                value={p.description}
-                onChange={(e) => update({ description: e.target.value })}
+            )
+          : feedback}
+        {tab === "Security" ? (
+          auth
+        ) : tab === "Storage" ? (
+          <form className="login" onSubmit={saveStorage} autoComplete="off">
+            <h2>Product photo storage</h2>
+            <p>
+              Photos upload from the product editor. Only fill this form to
+              change your storage provider or credentials. Saved keys stay
+              hidden.
+            </p>
+            <label>
+              S3 endpoint
+              <input
+                name="AWS_ENDPOINT_URL_S3"
+                type="url"
+                placeholder="https://s3.us-east-1.amazonaws.com"
+                required
+                maxLength={500}
               />
             </label>
-            <div className="row buttons full">
-              {(["published", "featured", "available"] as const).map((k) => (
-                <label key={k} className="row">
-                  <input
-                    type="checkbox"
-                    checked={p[k]}
-                    onChange={(e) => update({ [k]: e.target.checked })}
-                  />
-                  {k}
-                </label>
-              ))}
-            </div>
-            <button className="btn full" disabled={busy}>
-              {busy ? "Working…" : "Save product"}
+            <label>
+              Bucket name
+              <input name="AWS_S3_BUCKET" required maxLength={63} />
+            </label>
+            <label>
+              Signing region
+              <input
+                name="AWS_REGION"
+                placeholder="us-east-1"
+                required
+                maxLength={63}
+              />
+            </label>
+            <label>
+              Access key ID
+              <input name="AWS_ACCESS_KEY_ID" required maxLength={512} />
+            </label>
+            <label>
+              Secret access key
+              <input
+                name="AWS_SECRET_ACCESS_KEY"
+                type="password"
+                autoComplete="new-password"
+                required
+                maxLength={512}
+              />
+            </label>
+            <button className="btn" disabled={busy}>
+              Check and save storage
             </button>
-            {error && <div className="error full">{error}</div>}
           </form>
-        </>
-      ) : (
-        <>
-          <div className="row between heading">
-            <h2>Products ({products.length})</h2>
-            <button
-              className="btn"
-              onClick={() => edit({ ...empty, id: crypto.randomUUID() })}
-            >
-              <Plus size={18} />
-              Add product
-            </button>
-          </div>
-          <input
-            type="search"
-            placeholder="Search by name, category or code"
-            value={q}
-            onChange={(e) => query(e.target.value)}
-          />
-          {matching.map((i) => (
-            <div className="row line" key={i.id}>
-              <img src={i.images[0]} alt="" />
-              <span>
-                {i.name}
-                <small>
-                  {i.code} · {i.published ? "Published" : "Draft"}
-                </small>
-              </span>
-              <button
-                onClick={() => save({ ...i, published: !i.published })}
-                disabled={busy}
-              >
-                {i.published ? "Unpublish" : "Publish"}
-              </button>
-              <button className="btn outline" onClick={() => edit(i)}>
-                Edit
+        ) : tab === "Enquiries" ? (
+          <>
+            <div className="row between heading">
+              <h1>Enquiries</h1>
+              <button className="btn" onClick={() => exportLeads(leads)}>
+                <Download size={17} /> Export CSV
               </button>
             </div>
-          ))}
-          {!matching.length && <p>No products to display.</p>}
-        </>
-      )}
+            <p>
+              {leads.length} recent requests · {newLeads} new
+            </p>
+            {!leads.length && <div className="empty">No enquiries yet.</div>}
+            {leads.map(({ id, details: d, status, created }) => (
+              <article className="lead" key={id}>
+                <div className="row between">
+                  <h3>{d.name}</h3>
+                  <select
+                    aria-label="Enquiry status"
+                    value={status}
+                    disabled={busy}
+                    onChange={(e) =>
+                      run(async () => {
+                        await api("status", { id, status: e.target.value });
+                        await refresh();
+                      })
+                    }
+                  >
+                    {states.map((s) => (
+                      <option key={s}>{s}</option>
+                    ))}
+                  </select>
+                </div>
+                <small>
+                  #{id.slice(0, 8)} ·{" "}
+                  {new Date(created).toLocaleString("en-IN", {
+                    timeZone: "Asia/Kolkata",
+                  })}{" "}
+                  IST
+                </small>
+                <p>
+                  {d.business && d.business + " · "}
+                  {d.city}, {d.state} ·{" "}
+                  <a className="textLink" href={"tel:+91" + d.phone}>
+                    {d.phone}
+                  </a>
+                </p>
+                {d.items.map((i) => (
+                  <div key={i.code}>
+                    {i.code} · {i.name} × {i.qty}
+                  </div>
+                ))}
+                <p>{d.note}</p>
+                <div className="row between">
+                  <a
+                    className="btn outline"
+                    href={"https://wa.me/91" + d.phone}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    WhatsApp buyer
+                  </a>
+                  <button
+                    onClick={() => {
+                      if (confirm("Permanently delete this enquiry?"))
+                        run(async () => {
+                          await api("delete-lead", { id });
+                          await refresh();
+                        });
+                    }}
+                  >
+                    Delete
+                  </button>
+                </div>
+              </article>
+            ))}
+          </>
+        ) : (
+          <Products
+            {...{ products, busy, error, run, refresh, notify }}
+            clear={() => {
+              notify("");
+              report("");
+            }}
+          />
+        )}
+      </div>
     </main>
   );
 }
