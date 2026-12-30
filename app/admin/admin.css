@@ -1,7 +1,7 @@
 .access,
 .login {
   display: grid;
-  gap: 20px;
+  gap: 18px;
   max-width: 440px;
   width: 92%;
   margin: 48px auto;
@@ -35,7 +35,7 @@
   padding: 14px 0;
 }
 .chosen {
-  border-bottom: 2px solid var(--green);
+  border-bottom: 2px solid var(--accent);
   font-weight: bold;
 }
 .admin h2 {
@@ -54,7 +54,7 @@
 .upload {
   margin: 14px 0;
   padding: 18px;
-  border: 1px dashed var(--green);
+  border: 1px dashed var(--accent);
   border-radius: 10px;
   background: var(--soft);
 }
@@ -84,7 +84,9 @@
     padding: 16px;
   }
   .tabs {
-    gap: 20px;
+    flex-wrap: wrap;
+    font-size: 14px;
+    gap: 12px;
   }
   .editor .buttons {
     gap: 10px;
