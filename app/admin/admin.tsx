@@ -212,6 +212,16 @@ export default function Admin() {
       </button>
     </form>
   );
+  function saveStorage(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const form = e.currentTarget;
+    const values = Object.fromEntries(new FormData(form));
+    run(async () => {
+      await api("storage", values);
+      form.reset();
+      notify("Storage settings saved. Upload a product photo to verify write access.");
+    });
+  }
   const feedback = (
     <>
       {error && (
@@ -271,7 +281,7 @@ export default function Admin() {
         </button>
       </div>
       <div className="row tabs">
-        {["Products", "Enquiries", "Security"].map((name) => (
+        {["Products", "Enquiries", "Storage", "Security"].map((name) => (
           <button
             key={name}
             className={name === tab ? "chosen" : ""}
@@ -284,6 +294,32 @@ export default function Admin() {
       {feedback}
       {tab === "Security" ? (
         auth
+      ) : tab === "Storage" ? (
+        <form className="login" onSubmit={saveStorage} autoComplete="off">
+          <h2>Product photo storage</h2>
+          <p>Enter the details for a private S3-compatible bucket. Saving checks bucket access and replaces the credentials used for new uploads.</p>
+          <label>
+            S3 endpoint
+            <input name="AWS_ENDPOINT_URL_S3" type="url" placeholder="https://s3.us-east-1.amazonaws.com" required maxLength={500} />
+          </label>
+          <label>
+            Bucket name
+            <input name="AWS_S3_BUCKET" required maxLength={63} />
+          </label>
+          <label>
+            Signing region
+            <input name="AWS_REGION" placeholder="us-east-1" required maxLength={63} />
+          </label>
+          <label>
+            Access key ID
+            <input name="AWS_ACCESS_KEY_ID" required maxLength={512} />
+          </label>
+          <label>
+            Secret access key
+            <input name="AWS_SECRET_ACCESS_KEY" type="password" autoComplete="new-password" required maxLength={512} />
+          </label>
+          <button className="btn" disabled={busy}>Check and save storage</button>
+        </form>
       ) : tab === "Enquiries" ? (
         <>
           <div className="row between heading">
